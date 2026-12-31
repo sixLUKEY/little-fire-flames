@@ -20,11 +20,17 @@ docker compose -p lff-rehearsal -f compose.rehearsal.yml down
 
 Wait for PostgreSQL and DynamoDB Local to accept connections before the database tests. The tests create fictional data and remove their temporary tables. The packaged test calls the compiled function with simulated API Gateway claims. It cannot verify API Gateway token validation, browser CORS, actual Cognito flows or cloud backup restore.
 
-## What the new stack would contain
+## Production verification
+
+The separate production API and tables were provisioned in Cape Town in read-only mode with the existing user pool and app client. This is the intended production destination, not a second staging deployment. Neither the SQL source nor the main website was switched by this step. Do not treat the initial copy as final. Repeat the comparison under a verified source write freeze and reconcile any differences before enabling writes. Do not run the empty-table loader over an existing copy.
+
+For an isolated sign-in check build Angular with a distinct base href ending in a slash and place the matching config.json alongside that build. Open its index.html to start sign-in. Always use the existing Cognito pool and client parameters together for this production stack. Omitting both creates a new identity pool.
+
+## Stack contents
 
 - One regional REST API with a Cognito authorizer and a Node 22 Lambda. The function uses dist/school.handler. Only this entry point enforces school access. Never publish the development Express server or substitute the old dist/index.handler.
 - An on-demand records table and a separate access table. Both have point-in-time recovery, deletion protection and retention on stack deletion. Retained resources can keep costing money. Plan cleanup explicitly. There is no new RDS, static IP, NAT gateway, domain or DNS change.
-- A dedicated, invitation-only staging pool. Production identity reuse or transition is a separate decision. The web client needs a confirmed account that can complete password sign-in. MFA, account activation and password-change challenges are not implemented in this build. Do not weaken existing MFA. Resolve these flows before release.
+- In isolated mode only, a dedicated, invitation-only staging pool. Production reuses the existing pool. The web client needs a confirmed account that can complete password sign-in. MFA, account activation and password-change challenges are not implemented in this build. Do not weaken existing MFA. Resolve these flows before release.
 - School-approved grants keyed by verified Cognito sub. An enabled record requires disabled set to false, a role of principal, teacher or parent, and respectively no extra field, a teacherId or an array of studentIds. A missing or disabled grant denies access. The API can read grants but cannot change them. Disable revoked relationships immediately and audit changes outside the application. Validate the school roster independently.
 - SiteOrigin is the exact HTTPS origin of an isolated frontend. The stack creates no website. Use the template outputs for apiUrl, cognito.region, cognito.clientId and cognito.userPoolId in a separate site config. Never overwrite the live config during rehearsal. AllowWrites defaults to false. It controls only this API, not existing SQL writers.
 

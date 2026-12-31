@@ -15,7 +15,7 @@ export class AppConfigService {
   async loadConfig(): Promise<AppConfig> {
     if (this.config) return this.config;
     try {
-      const cfg = await firstValueFrom(this.http.get<AppConfig>('/config.json'));
+      const cfg = await firstValueFrom(this.http.get<AppConfig>('config.json'));
       if (
         environment.production &&
         (!cfg?.apiUrl?.startsWith('https://') ||

@@ -1,7 +1,13 @@
 AWSTemplateFormatVersion: '2010-09-09'
 Transform: AWS::Serverless-2016-10-31
-Description: Isolated Little Fire Flames staging API. No DNS or production resources.
+Description: Little Fire Flames school API with isolated or existing Cognito identity.
 Parameters:
+  ExistingPoolId:
+    Type: String
+    Default: ''
+  ExistingClientId:
+    Type: String
+    Default: ''
   SiteOrigin:
     Type: String
     AllowedPattern: 'https://[A-Za-z0-9.-]+'
@@ -9,6 +15,15 @@ Parameters:
     Type: String
     AllowedValues: ['true','false']
     Default: 'false'
+Rules:
+  IdentityPair:
+    Assertions:
+      - Assert: !Or
+          - !And [!Equals [!Ref ExistingPoolId, ''], !Equals [!Ref ExistingClientId, '']]
+          - !And [!Not [!Equals [!Ref ExistingPoolId, '']], !Not [!Equals [!Ref ExistingClientId, '']]]
+        AssertDescription: Supply both existing Cognito identifiers or neither.
+Conditions:
+  NewPool: !Equals [!Ref ExistingPoolId, '']
 Resources:
   Records:
     Type: AWS::DynamoDB::Table
@@ -39,6 +54,7 @@ Resources:
       KeySchema:
         - {AttributeName: sub, KeyType: HASH}
   Pool:
+    Condition: NewPool
     Type: AWS::Cognito::UserPool
     DeletionPolicy: Retain
     UpdateReplacePolicy: Retain
@@ -49,6 +65,7 @@ Resources:
       UsernameConfiguration:
         CaseSensitive: false
   WebClient:
+    Condition: NewPool
     Type: AWS::Cognito::UserPoolClient
     Properties:
       UserPoolId: !Ref Pool
@@ -58,7 +75,7 @@ Resources:
   Gateway:
     Type: AWS::Serverless::Api
     Properties:
-      StageName: rehearsal
+      StageName: !If [NewPool, rehearsal, prod]
       EndpointConfiguration: REGIONAL
       Cors:
         AllowOrigin: !Sub "'${SiteOrigin}'"
@@ -69,7 +86,10 @@ Resources:
         AddDefaultAuthorizerToCorsPreflight: false
         Authorizers:
           SchoolUsers:
-            UserPoolArn: !GetAtt Pool.Arn
+            UserPoolArn: !If
+              - NewPool
+              - !GetAtt Pool.Arn
+              - !Sub 'arn:${AWS::Partition}:cognito-idp:${AWS::Region}:${AWS::AccountId}:userpool/${ExistingPoolId}'
       MethodSettings:
         - ResourcePath: '/*'
           HttpMethod: '*'
@@ -90,7 +110,7 @@ Resources:
           ENV: production
           TABLE_NAME: !Ref Records
           GRANTS_TABLE: !Ref Grants
-          USER_POOL_CLIENT: !Ref WebClient
+          USER_POOL_CLIENT: !If [NewPool, !Ref WebClient, !Ref ExistingClientId]
           SITE_ORIGIN: !Ref SiteOrigin
           WRITES_ENABLED: !Ref AllowWrites
       Policies:
@@ -115,12 +135,17 @@ Resources:
       RetentionInDays: 7
 Outputs:
   ApiUrl:
-    Value: !Sub 'https://${Gateway}.execute-api.${AWS::Region}.${AWS::URLSuffix}/rehearsal'
+    Value: !If
+      - NewPool
+      - !Sub 'https://${Gateway}.execute-api.${AWS::Region}.${AWS::URLSuffix}/rehearsal'
+      - !Sub 'https://${Gateway}.execute-api.${AWS::Region}.${AWS::URLSuffix}/prod'
   UserPoolId:
-    Value: !Ref Pool
+    Value: !If [NewPool, !Ref Pool, !Ref ExistingPoolId]
   UserPoolClientId:
-    Value: !Ref WebClient
+    Value: !If [NewPool, !Ref WebClient, !Ref ExistingClientId]
   GrantTable:
     Value: !Ref Grants
   RecordTable:
     Value: !Ref Records
+  SchoolFunction:
+    Value: !Ref School

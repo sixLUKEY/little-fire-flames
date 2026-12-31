@@ -106,10 +106,9 @@ function validate(source: Snapshot, allowNew = false) {
   const subjects = new Set(rows.SUBJECT.map((s) => s.subjectId));
   unique(rows.CLASS.map((c) => c.name));
   for (const c of rows.CLASS) {
-    const teacher = teachers.get(c.teacherId);
-    assert(
-      teacher && (teacher.classId === null || teacher.classId === c.classId)
-    );
+    // The roster and API use Class.teacherId. A teacher may have many
+    // classes. Preserve the legacy Teacher.classId without granting access.
+    assert(teachers.has(c.teacherId));
     if (c.subjectIds !== null) {
       assert(Array.isArray(c.subjectIds));
       unique(c.subjectIds);
@@ -118,7 +117,7 @@ function validate(source: Snapshot, allowNew = false) {
   }
   for (const t of rows.TEACHER) {
     if (t.classId !== null)
-      assert(classes.get(t.classId)?.teacherId === t.teacherId);
+      assert(classes.has(t.classId));
   }
   for (const row of rows.LEARNER) {
     assert(classes.has(row.classId));

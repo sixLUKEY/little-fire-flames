@@ -5,7 +5,7 @@ import { AuthService } from './auth.service';
 
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
   // Config loads before AuthService. Never attach tokens to bootstrap or Cognito requests.
-  if (req.url === '/config.json' || req.headers.has('Authorization')) return next(req);
+  if (req.url === 'config.json' || req.url === '/config.json' || req.headers.has('Authorization')) return next(req);
   const config = inject(AppConfigService);
   const api = new URL(config.apiUrl, document.baseURI);
   const target = new URL(req.url, document.baseURI);

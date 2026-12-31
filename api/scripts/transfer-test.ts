@@ -123,3 +123,11 @@ test('reverse preserves tombstones, catches orphaned records and allocates new I
   assert.equal(copy.rows.LEARNER[1].id, 15);
   assert.deepEqual(copy.archived, fixture().archived);
 });
+
+test('multiple classes preserve legacy teacher links without rewriting the roster', () => {
+  const source = fixture();
+  source.rows.CLASS[1].teacherId = source.rows.TEACHER[0].teacherId;
+  assert.deepEqual(decode(convert(source)), source);
+  source.rows.TEACHER[1].classId = 'missing-class';
+  assert.throws(() => convert(source));
+});

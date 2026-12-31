@@ -4,6 +4,7 @@ import { roleGuard } from './auth/role.guard';
 import type { LearnerCentre } from './learner-centre/learner-centre';
 
 export const routes: Routes = [
+  { path: 'index.html', redirectTo: 'login', pathMatch: 'full' },
   {
     path: '',
     loadComponent: () => import('./home/home').then(m => m.Home),
