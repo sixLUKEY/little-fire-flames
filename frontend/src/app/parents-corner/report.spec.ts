@@ -1,4 +1,4 @@
-import type { LearnerResponseDto, TermResultEntry } from '@api/types';
+import type { ReportResponseDto, TermResultEntry } from '@api/types';
 import { buildReport } from './report';
 import { drawReport } from './report-pdf';
 
@@ -14,7 +14,7 @@ const term = (
   subjects: Object.entries(results).map(([name, result]) => ({ name, result, feedback })),
 });
 const learner = (...termResults: TermResultEntry[]) =>
-  ({ name: 'Jo', studentId: '11', termResults }) as LearnerResponseDto;
+  ({ name: 'Jo', studentId: '11', termResults }) as ReportResponseDto;
 
 describe('buildReport', () => {
   it('averages only the subjects with a score, and counts 0 as a score', () => {

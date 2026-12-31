@@ -1,5 +1,5 @@
 import { RouteDefinition } from "../routes";
-import { handleV1LearnerCreate, handleV1LearnerDelete, handleV1LearnerUpdate, handleV1Learners } from "./v1Handler";
+import { handleV1LearnerCreate, handleV1LearnerDelete, handleV1LearnerUpdate, handleV1Learners, handleV1Reports } from "./v1Handler";
 
 export const learnerRoutes: RouteDefinition[] = [
   {
@@ -26,5 +26,10 @@ export const learnerRoutes: RouteDefinition[] = [
     resourcePath: '/v1/learners/{id}',
     httpMethod: 'DELETE',
     handler: handleV1LearnerDelete,
+  },
+  {
+    resourcePath: '/v1/reports/{id}',
+    httpMethod: 'GET',
+    handler: handleV1Reports,
   },
 ]

@@ -54,7 +54,7 @@ export function signInWithCognito(
         })
         .pipe(
           map(({ userId, email, role }) => {
-            if (!userId || !['parent', 'teacher', 'principal'].includes(role)) {
+            if (!userId || !['teacher', 'principal'].includes(role)) {
               throw new Error('Missing school access.');
             }
             return { userId, email, role, token, expiresIn: seconds };

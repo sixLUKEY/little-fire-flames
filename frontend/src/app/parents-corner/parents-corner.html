@@ -25,16 +25,17 @@
     <section class="panel">
       <h1 class="page-title">Parents’ Corner</h1>
       <p class="muted">
-        Enter your child’s student ID to see their term reports and teacher feedback.
+        Enter your child’s student code to see their term reports and teacher feedback.
       </p>
       <form [formGroup]="form" (ngSubmit)="onSubmit($event)">
         <label class="field">
-          Student ID
+          Student code
           <input
             class="dialog-input"
             formControlName="studentId"
             placeholder="e.g. 12345678"
             autocomplete="off"
+            inputmode="numeric"
             required
             [readonly]="loading()"
             (input)="error.set('')"
@@ -51,7 +52,7 @@
           {{ loading() ? 'Searching…' : 'View report' }}
         </button>
       </form>
-      <p>Need a student ID? <a routerLink="/" fragment="contact">Contact the school</a></p>
+      <p>Don’t have the code? <a routerLink="/" fragment="contact">Contact the school</a></p>
     </section>
   </div>
 }

@@ -1,13 +1,8 @@
 <div class="portal">
   <img src="art/teacher.webp" alt="" />
   <section class="panel">
-    @if (parent) {
-      <h1 class="page-title">Parents’ Corner</h1>
-      <p class="muted">Sign in with your family account to view your child’s published reports.</p>
-    } @else {
-      <h1 class="page-title">Teachers’ Corner</h1>
-      <p class="muted">Sign in with your school account to manage learner records and results.</p>
-    }
+    <h1 class="page-title">Teachers’ Corner</h1>
+    <p class="muted">Sign in with your school account to manage learner records and results.</p>
     @if (ended) {
       <p class="muted" role="status">Your sign-in ended. Sign in again to go on where you were.</p>
     }
@@ -45,8 +40,6 @@
         {{ loading() ? 'Signing in…' : 'Sign in' }}
       </button>
     </form>
-    @if (!parent) {
-      <p>Looking for a report? <a routerLink="/parents-corner">Parents’ Corner</a></p>
-    }
+    <p>Looking for a report? <a routerLink="/parents-corner">Parents’ Corner</a></p>
   </section>
 </div>

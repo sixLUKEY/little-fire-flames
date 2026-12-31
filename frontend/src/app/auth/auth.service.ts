@@ -132,7 +132,6 @@ export class AuthService {
     const left = this.ends - Date.now();
     if (left > 0) this.timer = setTimeout(() => this.checkTime(), left);
     else if (this.router.url.startsWith('/learner-centre')) this.expired.set(true);
-    else if (this.router.url.startsWith('/parents-corner')) this.signInAgain();
     else this.clear();
   }
 

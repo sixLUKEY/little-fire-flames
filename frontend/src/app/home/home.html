@@ -193,7 +193,7 @@
     <p>© {{ currentYear }} Little Fire Flames Pre-Primary School</p>
     <a routerLink="/" fragment="team">Our team</a>
     <a routerLink="/parents-corner">Parents’ Corner</a>
-    @if (auth.currentUser() && auth.currentUser()?.role !== 'parent') {
+    @if (auth.currentUser()) {
       <a routerLink="/learner-centre">Teachers’ Corner</a>
     }
   </div>

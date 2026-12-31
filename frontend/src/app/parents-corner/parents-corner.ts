@@ -14,7 +14,7 @@ import { ApiService } from '../api/api.service';
 import { buildReport, publishedTerms, termName, type Report } from './report';
 import { downloadReport } from './report-pdf';
 import { ReportSheet } from './report-sheet';
-import type { LearnerResponseDto, TermResultEntry } from '@api/types';
+import type { ReportResponseDto, TermResultEntry } from '@api/types';
 
 @Component({
   selector: 'app-parents-corner',
@@ -27,7 +27,7 @@ export class ParentsCorner {
   private readonly apiService = inject(ApiService);
   private readonly formBuilder = inject(NonNullableFormBuilder);
 
-  protected student = signal<LearnerResponseDto | null>(null);
+  protected student = signal<ReportResponseDto | null>(null);
   protected loading = signal<boolean>(false);
   protected error = signal('');
   protected readonly chosen = signal<TermResultEntry | null>(null);
@@ -65,19 +65,23 @@ export class ParentsCorner {
     this.loading.set(true);
     this.student.set(null);
 
-    this.apiService.getLearners(studentId).subscribe({
+    this.apiService.getReports(studentId).subscribe({
       next: (response) => {
         this.loading.set(false);
         if (response.data?.length) {
           this.chosen.set(null);
           this.student.set(response.data[0]);
         } else {
-          this.error.set('No student found. Check the ID and try again.');
+          this.error.set('No child found with this code. Check it and try again.');
         }
       },
-      error: () => {
+      error: ({ status }: { status?: number }) => {
         this.loading.set(false);
-        this.error.set('Could not load the report. Please try again.');
+        this.error.set(
+          status === 429
+            ? 'Many people are opening reports right now. Try again in a minute.'
+            : 'Could not load the report. Please try again.',
+        );
       },
     });
   }

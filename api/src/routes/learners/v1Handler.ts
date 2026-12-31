@@ -7,6 +7,7 @@ import {
   UpdateLearnerDto,
   LearnerResponseDto,
   LearnerListResponseDto,
+  ReportListResponseDto,
 } from './dto';
 import {
   createLearner,
@@ -38,6 +39,28 @@ export const handleV1Learners = async (
   return {
     statusCode: 200,
     body: response,
+  };
+};
+
+/** For parents, who have no account: the code opens one child's published reports, nothing else. */
+export const handleV1Reports = async (
+  options: V1RequestOptions
+): Promise<HttpRawResponse<ReportListResponseDto>> => {
+  const code = options.params.id ?? '';
+  const learners = /^\d{8}$/.test(code)
+    ? await getLearners({ studentId: code })
+    : [];
+  return {
+    statusCode: 200,
+    body: {
+      data: learners.map(({ name, studentId, termResults }) => ({
+        name,
+        studentId,
+        termResults: (termResults ?? []).filter(
+          (entry) => entry.status === 'published'
+        ),
+      })),
+    },
   };
 };
 

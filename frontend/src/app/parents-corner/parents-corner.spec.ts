@@ -28,7 +28,7 @@ describe('ParentsCorner', () => {
     id.dispatchEvent(new Event('input'));
     root.querySelector('form')!.dispatchEvent(new Event('submit'));
     TestBed.inject(HttpTestingController)
-      .expectOne((req) => req.url.endsWith('/learners/12345678'))
+      .expectOne((req) => req.url.endsWith('/reports/12345678'))
       .flush({
         data: [
           {

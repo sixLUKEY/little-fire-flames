@@ -24,6 +24,7 @@ import type {
   DeleteTeacherDto,
   // Response DTOs
   LearnerListResponseDto,
+  ReportListResponseDto,
   ClassListResponseDto,
   SubjectListResponseDto,
   TeacherListResponseDto,
@@ -56,6 +57,13 @@ export class ApiService {
       ? `${this.baseUrl}/v1/learners/${studentId}`
       : `${this.baseUrl}/v1/learners`;
     return this.http.get<LearnerListResponseDto>(url);
+  }
+
+  /** One child's published reports. Needs no sign-in, only the student code. */
+  getReports(code: string): Observable<ReportListResponseDto> {
+    return this.http.get<ReportListResponseDto>(
+      `${this.baseUrl}/v1/reports/${encodeURIComponent(code)}`
+    );
   }
 
   createLearner(

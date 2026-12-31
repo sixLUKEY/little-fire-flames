@@ -6,7 +6,7 @@ import { SubjectListResponseDto, SubjectResponseDto } from '../routes/subjects/d
 import { TeacherListResponseDto, TeacherResponseDto } from '../routes/teachers/dto';
 
 // Auth types (roles granted by the school)
-export type UserRole = 'teacher' | 'principal' | 'parent';
+export type UserRole = 'teacher' | 'principal';
 
 export interface AuthUser {
   userId: string;
@@ -41,6 +41,8 @@ export type {
   GetLearnerDto,
   LearnerResponseDto,
   LearnerListResponseDto,
+  ReportResponseDto,
+  ReportListResponseDto,
 } from '../routes/learners/dto';
 
 export type {

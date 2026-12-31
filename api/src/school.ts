@@ -9,10 +9,7 @@ import type {
   LearnerResponseDto,
 } from './routes/learners/dto';
 
-type Grant =
-  | { role: 'principal' }
-  | { role: 'teacher'; teacherId: string }
-  | { role: 'parent'; studentIds: string[] };
+type Grant = { role: 'principal' } | { role: 'teacher'; teacherId: string };
 let access: DynamoDBDocumentClient | undefined;
 async function grantFor(sub: string): Promise<Grant | undefined> {
   const endpoint = process.env.DYNAMODB_LOCAL_URL;
@@ -34,12 +31,6 @@ async function grantFor(sub: string): Promise<Grant | undefined> {
     Item.teacherId
   )
     return { role: 'teacher', teacherId: Item.teacherId };
-  if (
-    Item.role === 'parent' &&
-    Array.isArray(Item.studentIds) &&
-    Item.studentIds.every((id: unknown) => typeof id === 'string' && id)
-  )
-    return { role: 'parent', studentIds: Item.studentIds };
   return;
 }
 
@@ -129,6 +120,13 @@ export async function handler(
       !process.env.USER_POOL_CLIENT
     )
       return unavailable;
+    // Parents have no account. This is the only path open without a sign-in,
+    // and the gateway limits how often it can be tried.
+    if (path.startsWith('/v1/reports/')) {
+      if (method !== 'GET') return deny;
+      const reports = await dispatch({ method, path });
+      return response(reports.statusCode, reports.body);
+    }
     // API Gateway authenticates the ID token against the configured pool.
     const claims = event.requestContext?.authorizer?.claims;
     if (
@@ -151,26 +149,6 @@ export async function handler(
     const id = found.params.id;
     const learners = path.startsWith('/v1/learners');
     const classes = path.startsWith('/v1/classes');
-    if (grant.role === 'parent') {
-      if (
-        method !== 'GET' ||
-        !learners ||
-        !id ||
-        !grant.studentIds.includes(id)
-      )
-        return deny;
-      const rows = await list('LEARNER', id);
-      return response(200, {
-        data: rows.map((row) => ({
-          studentId: row.studentId,
-          name: row.name,
-          results: [],
-          termResults: (row.termResults ?? []).filter(
-            (e) => e.status === 'published'
-          ),
-        })),
-      });
-    }
     if (method !== 'GET' && process.env.WRITES_ENABLED !== 'true')
       return response(503, { message: 'Records are read-only' });
     let body;

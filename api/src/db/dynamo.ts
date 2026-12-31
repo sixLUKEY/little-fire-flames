@@ -183,7 +183,7 @@ async function write(before: SchoolItem[], after: SchoolItem[]) {
       ExpressionAttributeValues: { ':old': old.revision },
     };
   }
-  // An existing parent grant must never apply to a different learner.
+  // A code that a parent already has must never open a different learner.
   if (!before.length && after[0]?.pk === 'LEARNER') {
     operations.push({
       ConditionCheck: {

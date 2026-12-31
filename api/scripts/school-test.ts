@@ -54,7 +54,7 @@ async function exercise() {
     for (const Item of [
       { sub: 'head', role: 'principal' },
       { sub: 'staff', role: 'teacher', teacherId: 't' },
-      { sub: 'guardian', role: 'parent', studentIds: ['001'] },
+      { sub: 'guardian', role: 'parent', studentIds: ['10000001'] },
       { sub: 'former', role: 'principal', disabled: true },
     ])
       await db.send(
@@ -76,7 +76,7 @@ async function exercise() {
         subjectIds: ['s'],
       });
       await create('LEARNER', {
-        studentId: id,
+        studentId: '10000' + id,
         name: 'Learner ' + id,
         classId: id,
         results: [],
@@ -109,8 +109,31 @@ async function exercise() {
     assert.equal((await call('staff', 'learners', 200)).data.length, 1);
     assert.equal((await call('staff', 'classes', 200)).data.length, 1);
     await call('staff', 'teachers', 403);
-    await call('guardian', 'learners', 403);
-    await call('guardian', 'learners/002', 403);
+    await call('guardian', 'session', 403);
+    // Parents send no sign-in at all, only the code.
+    async function parent(path: string, httpMethod = 'GET') {
+      const r = await handler({
+        path: '/v1/' + path,
+        httpMethod,
+        body: null,
+        requestContext: {},
+      } as unknown as APIGatewayProxyEvent);
+      return { code: r.statusCode, body: JSON.parse(r.body) };
+    }
+    for (const path of [
+      'learners',
+      'learners/10000001',
+      'classes',
+      'session',
+      'reports',
+      'reports/',
+      'reports/10000001/more',
+    ])
+      assert.ok((await parent(path)).code >= 400, path);
+    for (const method of ['PUT', 'POST', 'DELETE'])
+      assert.equal((await parent('reports/10000001', method)).code, 403);
+    for (const code of ['99999999', '001', '1000000%'])
+      assert.deepEqual((await parent('reports/' + code)).body, { data: [] });
     const entry = {
       year: 2026,
       term: 1,
@@ -118,34 +141,39 @@ async function exercise() {
       subjects: [{ name: 'Reading', result: 0, feedback: 'Draft note' }],
     };
     const draft = { revision: 1, termResults: [entry] };
-    await call('staff', 'learners/001', 503, draft);
+    await call('staff', 'learners/10000001', 503, draft);
     process.env.WRITES_ENABLED = 'true';
-    await call('head', 'learners/001', 400, {
+    await call('head', 'learners/10000001', 400, {
       revision: 1,
       classId: 'missing',
     });
-    await call('guardian', 'learners/001', 403, draft);
-    await call('staff', 'learners/002', 403, draft);
-    await call('staff', 'learners/001', 403, { ...draft, classId: '002' });
-    await call('staff', 'learners/001', 400, {
+    await call('guardian', 'learners/10000001', 403, draft);
+    await call('staff', 'learners/10000002', 403, draft);
+    await call('staff', 'learners/10000001', 403, { ...draft, classId: '002' });
+    await call('staff', 'learners/10000001', 400, {
       ...draft,
       termResults: [{ ...entry, status: 'published', subjects: [] }],
     });
-    assert.equal((await call('staff', 'learners/001', 200, draft)).revision, 2);
-    await call('staff', 'learners/001', 409, draft);
-    const view = await call('guardian', 'learners/001', 200);
-    assert.deepEqual(view.data[0].termResults, []);
+    assert.equal(
+      (await call('staff', 'learners/10000001', 200, draft)).revision,
+      2
+    );
+    await call('staff', 'learners/10000001', 409, draft);
+    const view = (await parent('reports/10000001')).body;
+    assert.deepEqual(view, {
+      data: [{ name: 'Learner 001', studentId: '10000001', termResults: [] }],
+    });
     assert.ok(!JSON.stringify(view).includes('Draft note'));
     const published = { ...entry, status: 'published' };
-    await call('staff', 'learners/001', 200, {
+    await call('staff', 'learners/10000001', 200, {
       revision: 2,
       termResults: [published],
     });
     assert.deepEqual(
-      (await call('guardian', 'learners/001', 200)).data[0].termResults,
+      (await parent('reports/10000001')).body.data[0].termResults,
       [published]
     );
-    await call('staff', 'learners/001', 400, { ...draft, revision: 3 });
+    await call('staff', 'learners/10000001', 400, { ...draft, revision: 3 });
     console.log('School role, publication, revision and freeze checks passed.');
   } finally {
     for (const TableName of created)

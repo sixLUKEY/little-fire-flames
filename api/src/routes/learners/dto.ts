@@ -55,3 +55,13 @@ export interface LearnerResponseDto {
 export interface LearnerListResponseDto {
   data: LearnerResponseDto[];
 }
+
+/** What a parent sees with the student code. */
+export type ReportResponseDto = Pick<
+  LearnerResponseDto,
+  'name' | 'studentId' | 'termResults'
+>;
+
+export interface ReportListResponseDto {
+  data: ReportResponseDto[];
+}

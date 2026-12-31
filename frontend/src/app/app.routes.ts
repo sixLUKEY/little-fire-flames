@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { loginPageGuard, parentGuard } from './auth/auth.guard';
+import { loginPageGuard } from './auth/auth.guard';
 import { roleGuard } from './auth/role.guard';
 import type { LearnerCentre } from './learner-centre/learner-centre';
 
@@ -54,7 +54,6 @@ export const routes: Routes = [
   },
   {
     path: 'parents-corner',
-    canActivate: [parentGuard],
     loadComponent: () => import('./parents-corner/parents-corner').then(m => m.ParentsCorner),
   },
 ];

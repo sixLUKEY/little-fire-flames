@@ -1,12 +1,10 @@
 import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { ActivatedRouteSnapshot, RouterStateSnapshot, UrlTree } from '@angular/router';
 
 import { AppConfigService } from '../core/app-config.service';
 import { authInterceptor } from './auth.interceptor';
 import { AuthService } from './auth.service';
-import { parentGuard } from './auth.guard';
 
 describe('School sign-in', () => {
   const apiUrl = 'https://school.example.test/prod';
@@ -15,10 +13,6 @@ describe('School sign-in', () => {
   const credentials = { email: 'family@example.test', password: 'fictional' };
   let http: HttpTestingController;
   let auth: AuthService;
-  const parentAccess = () =>
-    TestBed.runInInjectionContext(() =>
-      parentGuard({} as ActivatedRouteSnapshot, {} as RouterStateSnapshot),
-    );
 
   beforeEach(() => {
     TestBed.configureTestingModule({
@@ -54,12 +48,10 @@ describe('School sign-in', () => {
     return session;
   }
 
-  it('requires verified parent access and restricts the token to the school API', () => {
-    expect(parentAccess()).toBeInstanceOf(UrlTree);
+  it('keeps the sign-in in memory and restricts the token to the school API', () => {
     auth.login(credentials).subscribe();
-    confirmIdentity().flush({ role: 'parent', userId: 'guardian' });
-    expect(parentAccess()).toBe(true);
-    expect(auth.hasAnyRole(['teacher', 'principal'])).toBe(false);
+    confirmIdentity().flush({ role: 'teacher', userId: 'teacher' });
+    expect(auth.hasRole('teacher')).toBe(true);
     expect(localStorage.getItem('lff_token')).toBeNull();
     const client = TestBed.inject(HttpClient);
     for (const url of [
@@ -78,17 +70,10 @@ describe('School sign-in', () => {
     request.flush({ data: [] });
   });
 
-  it('uses verified staff roles without granting the family route', () => {
-    auth.login(credentials).subscribe();
-    confirmIdentity().flush({ role: 'teacher', userId: 'teacher' });
-    expect(auth.hasRole('teacher')).toBe(true);
-    expect(parentAccess()).toBeInstanceOf(UrlTree);
-  });
-
   it('rejects an unassigned session', () => {
     const error = vi.fn();
     auth.login(credentials).subscribe({ error });
-    confirmIdentity().flush({ role: 'unknown', userId: 'nobody' });
+    confirmIdentity().flush({ role: 'parent', userId: 'nobody' });
     expect(error).toHaveBeenCalled();
     expect(auth.getToken()).toBeNull();
   });

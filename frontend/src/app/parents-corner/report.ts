@@ -1,5 +1,5 @@
 import { getTermLabel } from '../learner-centre/results/term-periods';
-import type { LearnerResponseDto, TermResultEntry } from '@api/types';
+import type { ReportResponseDto, TermResultEntry } from '@api/types';
 
 export const HIGHEST_SCORE = 7;
 
@@ -27,7 +27,7 @@ export interface Report {
 }
 
 /** Published terms, oldest first. Drafts never reach a parent’s screen. */
-export function publishedTerms(learner: LearnerResponseDto | null): TermResultEntry[] {
+export function publishedTerms(learner: ReportResponseDto | null): TermResultEntry[] {
   return (learner?.termResults ?? [])
     .filter((entry) => entry.status === 'published')
     .sort((a, b) => a.year - b.year || a.term - b.term);
@@ -39,7 +39,7 @@ export function termName(entry: TermResultEntry, terms: TermResultEntry[]): stri
   return `Term ${entry.term}${years.size > 1 ? ' ' + entry.year : ''}`;
 }
 
-export function buildReport(learner: LearnerResponseDto, entry: TermResultEntry): Report {
+export function buildReport(learner: ReportResponseDto, entry: TermResultEntry): Report {
   const terms = publishedTerms(learner);
   const last = terms[terms.indexOf(entry) - 1];
   const subjects = (entry.subjects ?? []).map((subject) => ({

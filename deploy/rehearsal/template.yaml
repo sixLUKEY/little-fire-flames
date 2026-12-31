@@ -95,6 +95,11 @@ Resources:
           HttpMethod: '*'
           ThrottlingBurstLimit: 40
           ThrottlingRateLimit: 15
+        # Open to anyone with a student code, so slow down guessing.
+        - ResourcePath: '/~1v1~1reports~1{code}'
+          HttpMethod: GET
+          ThrottlingBurstLimit: 20
+          ThrottlingRateLimit: 3
   School:
     Type: AWS::Serverless::Function
     Metadata:
@@ -128,6 +133,14 @@ Resources:
             RestApiId: !Ref Gateway
             Path: '/v1/{proxy+}'
             Method: ANY
+        ParentReports:
+          Type: Api
+          Properties:
+            RestApiId: !Ref Gateway
+            Path: '/v1/reports/{code}'
+            Method: GET
+            Auth:
+              Authorizer: NONE
   Logs:
     Type: AWS::Logs::LogGroup
     Properties:
