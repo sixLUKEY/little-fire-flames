@@ -4,6 +4,11 @@ import { Observable, tap } from 'rxjs';
 import { ApiService } from '../api/api.service';
 import type { AuthUser, LoginRequest, LoginResponse, UserRole } from '@api/types';
 
+import { HttpClient } from '@angular/common/http';
+import { AppConfigService } from '../core/app-config.service';
+import { environment } from '../../environments/environment';
+import { signInWithCognito } from './cognito';
+
 const TOKEN_KEY = 'lff_token';
 const USER_KEY = 'lff_user';
 const ENDS_KEY = 'lff_ends';
@@ -14,6 +19,12 @@ const DEFAULT_LIFETIME = 3600;
 export class AuthService {
   private readonly api = inject(ApiService);
   private readonly router = inject(Router);
+
+  private readonly http = inject(HttpClient);
+  private readonly config = inject(AppConfigService);
+  readonly usesCognito =
+    environment.production ||
+    Boolean(this.config.cognito?.userPoolId || this.config.cognito?.clientId);
 
   private token: string | null = null;
   private user: AuthUser | null = null;
@@ -27,7 +38,8 @@ export class AuthService {
   readonly expired = signal(false);
 
   constructor() {
-    this.loadFromStorage();
+    if (this.usesCognito) this.clear();
+    else this.loadFromStorage();
     // Timers stand still while a computer sleeps, so look again when it wakes.
     const check = () => this.checkTime();
     document.addEventListener('visibilitychange', check);
@@ -57,7 +69,7 @@ export class AuthService {
   }
 
   getToken(): string | null {
-    return this.token;
+    return this.ends > Date.now() ? this.token : null;
   }
 
   getCurrentUser(): AuthUser | null {
@@ -73,7 +85,10 @@ export class AuthService {
   }
 
   login(credentials: LoginRequest): Observable<LoginResponse> {
-    return this.api.login(credentials).pipe(
+    const login = this.usesCognito
+      ? signInWithCognito(this.http, this.config.getConfig(), credentials)
+      : this.api.login(credentials);
+    return login.pipe(
       tap((res) => {
         this.token = res.token;
         this.user = {
@@ -81,10 +96,14 @@ export class AuthService {
           email: res.email,
           role: res.role,
         };
-        localStorage.setItem(TOKEN_KEY, res.token);
+
         this.ends = Date.now() + (res.expiresIn ?? DEFAULT_LIFETIME) * 1000;
-        localStorage.setItem(USER_KEY, JSON.stringify(this.user));
-        localStorage.setItem(ENDS_KEY, String(this.ends));
+        // Real credentials and roles live in memory for this tab only.
+        if (!this.usesCognito) {
+          localStorage.setItem(TOKEN_KEY, res.token);
+          localStorage.setItem(USER_KEY, JSON.stringify(this.user));
+          localStorage.setItem(ENDS_KEY, String(this.ends));
+        }
         this.currentUser.set(this.user);
         this.isAuthenticated.set(true);
         this.expired.set(false);
@@ -113,6 +132,7 @@ export class AuthService {
     const left = this.ends - Date.now();
     if (left > 0) this.timer = setTimeout(() => this.checkTime(), left);
     else if (this.router.url.startsWith('/learner-centre')) this.expired.set(true);
+    else if (this.router.url.startsWith('/parents-corner')) this.signInAgain();
     else this.clear();
   }
 

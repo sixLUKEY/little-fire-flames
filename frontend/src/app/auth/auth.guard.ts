@@ -32,3 +32,13 @@ export const loginPageGuard: CanActivateFn = () => {
   }
   return router.createUrlTree(['/']);
 };
+
+/** Only the isolated demo permits a lookup using a learner number alone. */
+export const parentGuard: CanActivateFn = () => {
+  const auth = inject(AuthService);
+  if (!auth.usesCognito || auth.hasRole('parent')) return true;
+  const router = inject(Router);
+  return auth.isAuthenticated()
+    ? router.createUrlTree(['/learner-centre'])
+    : router.createUrlTree(['/login'], { queryParams: { returnUrl: '/parents-corner' } });
+};

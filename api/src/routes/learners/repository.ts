@@ -1,8 +1,19 @@
+import * as dynamo from '../../db/dynamo';
+import type { LearnerResponseDto } from './dto';
 import { Learner } from '../../db/models/learner.model';
-import { CreateLearnerDto, DeleteLearnerDto, GetLearnerDto, TermResultEntry, UpdateLearnerDto } from './dto';
+import {
+  CreateLearnerDto,
+  DeleteLearnerDto,
+  GetLearnerDto,
+  TermResultEntry,
+  UpdateLearnerDto,
+} from './dto';
 
-export const getLearners = async (dto: GetLearnerDto): Promise<Learner[]> => {
+export const getLearners = async (
+  dto: GetLearnerDto
+): Promise<LearnerResponseDto[]> => {
   const { studentId } = dto;
+  if (process.env.TABLE_NAME) return dynamo.list('LEARNER', studentId);
 
   // If studentId is provided, find one learner by studentId
   if (studentId) {
@@ -20,21 +31,55 @@ export const getLearners = async (dto: GetLearnerDto): Promise<Learner[]> => {
   return allLearners || [];
 };
 
-export const createLearner = async (dto: CreateLearnerDto): Promise<Learner> => {
+export const createLearner = async (
+  dto: CreateLearnerDto
+): Promise<LearnerResponseDto> => {
   const { name, classId, studentId } = dto;
 
-  const newLearner = await Learner.create({
+  const row = {
     studentId: studentId,
     name: name,
     classId: classId,
     results: [],
     termResults: [],
-  });
-
-  return newLearner;
+  };
+  if (process.env.TABLE_NAME) return dynamo.create('LEARNER', row);
+  return Learner.create(row);
 };
 
-export const updateLearner = async (studentId: string, dto: UpdateLearnerDto): Promise<Learner> => {
+export const updateLearner = async (
+  studentId: string,
+  dto: UpdateLearnerDto
+): Promise<LearnerResponseDto> => {
+  const apply = (row: LearnerResponseDto) => {
+    if (dto.name !== undefined) {
+      row.name = dto.name;
+    }
+    if (dto.classId !== undefined) {
+      row.classId = dto.classId;
+    }
+    if (dto.results !== undefined) {
+      row.results = dto.results;
+    }
+    if (dto.termResults !== undefined) {
+      if (
+        dto.termResults.some(
+          (entry) =>
+            entry.status === 'published' &&
+            entry.subjects.some((subject) => subject.result == null)
+        )
+      ) {
+        throw new Error('Score every subject before publishing');
+      }
+      row.termResults = mergeTermResults(
+        row.termResults ?? [],
+        dto.termResults
+      );
+    }
+  };
+  if (process.env.TABLE_NAME)
+    return dynamo.update('LEARNER', studentId, apply, dto.revision);
+
   const learnerToUpdate = await Learner.findOne({
     where: {
       studentId: studentId,
@@ -45,37 +90,14 @@ export const updateLearner = async (studentId: string, dto: UpdateLearnerDto): P
     throw new Error('Learner not found');
   }
 
-  if (dto.name !== undefined) {
-    learnerToUpdate.name = dto.name;
-  }
-  if (dto.classId !== undefined) {
-    learnerToUpdate.classId = dto.classId;
-  }
-  if (dto.results !== undefined) {
-    learnerToUpdate.results = dto.results;
-  }
-  if (dto.termResults !== undefined) {
-    if (
-      dto.termResults.some(
-        (entry) =>
-          entry.status === 'published' &&
-          entry.subjects.some((subject) => subject.result == null)
-      )
-    ) {
-      throw new Error('Score every subject before publishing');
-    }
-    learnerToUpdate.termResults = mergeTermResults(
-      learnerToUpdate.termResults ?? [],
-      dto.termResults
-    );
-  }
-
+  apply(learnerToUpdate);
   await learnerToUpdate.save();
   return learnerToUpdate;
 };
 
 export const deleteLearner = async (dto: DeleteLearnerDto): Promise<void> => {
   const { studentId } = dto;
+  if (process.env.TABLE_NAME) return dynamo.remove('LEARNER', studentId);
 
   await Learner.destroy({
     where: {

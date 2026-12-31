@@ -74,6 +74,25 @@ describe('Results', () => {
     http.verify();
   });
 
+  it('uses the new server revision for the next save', () => {
+    const { records, fixture, click, press, request, http } = open();
+    records.learners.update((rows) => rows.map((row) => ({ ...row, revision: 4 })));
+    fixture.detectChanges();
+    click('Jo');
+    press(0, '5');
+    click('Save draft');
+    const save = request('11');
+    expect(save.request.body.revision).toBe(4);
+    save.flush({ revision: 5 });
+    fixture.detectChanges();
+    press(0, '6');
+    click('Save draft');
+    const again = request('11');
+    expect(again.request.body.revision).toBe(5);
+    again.flush({ revision: 6 });
+    http.verify();
+  });
+
   it('publishes only a complete report, after asking, and then locks it', () => {
     const { fixture, root, click, press, button, request, http } = open();
     click('Jo');

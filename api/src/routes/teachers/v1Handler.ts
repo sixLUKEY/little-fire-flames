@@ -1,4 +1,3 @@
-import { Teacher } from '../../db/models/teachers.model';
 import { HttpRawResponse, V1RequestOptions } from '../../types';
 import { CreateTeacherDto, DeleteTeacherDto, GetTeacherDto, UpdateTeacherDto, TeacherResponseDto, TeacherListResponseDto } from './dto';
 import { createTeacher, deleteTeacher, getTeachers, updateTeacher } from './repository';
@@ -10,7 +9,7 @@ export const handleV1Teachers = async (
     teacherId: options.params.id,
   };
   
-  const teachers: Teacher[] = await getTeachers(getDto);
+  const teachers = await getTeachers(getDto);
 
   const response: TeacherListResponseDto = {
     data: teachers.map((teacher) => ({

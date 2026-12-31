@@ -86,17 +86,22 @@ export class ReportDrafts {
     forkJoin(
       children.map(({ learner, sent }) => {
         const termResults = sent.map((draft) => this.entry(learner, draft, status));
-        return this.api.updateLearner(learner.studentId, { termResults }).pipe(
-          map(() => {
-            this.records.keep(learner.studentId, termResults);
-            // A draft that changed again while it was being saved is another object, and stays.
-            this.drafts.update(
-              (all) => new Map([...all].filter(([, draft]) => !sent.includes(draft))),
-            );
-            return '';
-          }),
-          catchError(() => of(learner.name)),
-        );
+        return this.api
+          .updateLearner(learner.studentId, {
+            termResults,
+            ...(learner.revision != null ? { revision: learner.revision } : {}),
+          })
+          .pipe(
+            map((response) => {
+              this.records.keep(learner.studentId, termResults, response.revision);
+              // A draft that changed again while it was being saved is another object, and stays.
+              this.drafts.update(
+                (all) => new Map([...all].filter(([, draft]) => !sent.includes(draft))),
+              );
+              return '';
+            }),
+            catchError(() => of(learner.name)),
+          );
       }),
     ).subscribe((results) => {
       const names = results.filter(Boolean);

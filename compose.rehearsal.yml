@@ -1,0 +1,16 @@
+services:
+  dynamodb:
+    image: amazon/dynamodb-local@sha256:6ada631ec7aa5fc83446855eb17233e3dad184fec47477e8140c6c569cfe0c86
+    command: "-jar DynamoDBLocal.jar -inMemory -sharedDb"
+    ports:
+      - "127.0.0.1:58100:8000"
+  postgres:
+    image: postgres:16
+    ports:
+      - "127.0.0.1:55439:5432"
+    environment:
+      POSTGRES_USER: lff_demo
+      POSTGRES_PASSWORD: demo_local_only
+      POSTGRES_DB: lff_demo
+    tmpfs:
+      - /var/lib/postgresql/data

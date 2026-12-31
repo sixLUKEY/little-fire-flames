@@ -27,6 +27,7 @@ export interface CreateLearnerDto {
 }
 
 export interface UpdateLearnerDto {
+  revision?: number;
   name?: string;
   classId?: string;
   results?: SubjectResults[];
@@ -43,6 +44,7 @@ export interface GetLearnerDto {
 
 // Response DTOs
 export interface LearnerResponseDto {
+  revision?: number;
   name: string;
   studentId: string;
   classId: string;

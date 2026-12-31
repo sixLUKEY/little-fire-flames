@@ -17,7 +17,10 @@
     "start": "node dist/server.js",
     "test:learner": "tsx --env-file-if-exists=.env src/routes/learners/test-learners.ts",
     "test:routes": "tsx src/test-routes.ts",
-    "seed:teacher-class": "tsx scripts/seed-teacher-and-class.ts"
+    "seed:teacher-class": "tsx scripts/seed-teacher-and-class.ts",
+    "test:storage": "DYNAMODB_LOCAL_URL=http://127.0.0.1:58100 tsx scripts/storage-test.ts",
+    "test:transfer": "tsx scripts/transfer.ts",
+    "test:school": "tsx scripts/school-test.ts"
   },
   "keywords": [],
   "author": "",

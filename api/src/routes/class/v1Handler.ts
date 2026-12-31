@@ -1,4 +1,3 @@
-import { Class } from '../../db/models/class.model';
 import { HttpRawResponse, V1RequestOptions } from '../../types';
 import { CreateClassDto, DeleteClassDto, GetClassDto, UpdateClassDto, ClassResponseDto, ClassListResponseDto } from './dto';
 import { createClass, deleteClass, getClasses, updateClass } from './repository';
@@ -10,7 +9,7 @@ export const handleV1Classes = async (
     classId: options.params.id,
   };
   
-  const classes: Class[] = await getClasses(getDto);
+  const classes = await getClasses(getDto);
 
   const response: ClassListResponseDto = {
     data: classes.map((cls) => ({

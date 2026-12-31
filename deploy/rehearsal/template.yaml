@@ -1,0 +1,126 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Isolated Little Fire Flames staging API. No DNS or production resources.
+Parameters:
+  SiteOrigin:
+    Type: String
+    AllowedPattern: 'https://[A-Za-z0-9.-]+'
+  AllowWrites:
+    Type: String
+    AllowedValues: ['true','false']
+    Default: 'false'
+Resources:
+  Records:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      DeletionProtectionEnabled: true
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+      AttributeDefinitions:
+        - {AttributeName: pk, AttributeType: S}
+        - {AttributeName: sk, AttributeType: S}
+      KeySchema:
+        - {AttributeName: pk, KeyType: HASH}
+        - {AttributeName: sk, KeyType: RANGE}
+  Grants:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      DeletionProtectionEnabled: true
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+      AttributeDefinitions:
+        - {AttributeName: sub, AttributeType: S}
+      KeySchema:
+        - {AttributeName: sub, KeyType: HASH}
+  Pool:
+    Type: AWS::Cognito::UserPool
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      AdminCreateUserConfig:
+        AllowAdminCreateUserOnly: true
+      UsernameAttributes: [email]
+      UsernameConfiguration:
+        CaseSensitive: false
+  WebClient:
+    Type: AWS::Cognito::UserPoolClient
+    Properties:
+      UserPoolId: !Ref Pool
+      GenerateSecret: false
+      PreventUserExistenceErrors: ENABLED
+      ExplicitAuthFlows: [ALLOW_USER_PASSWORD_AUTH, ALLOW_REFRESH_TOKEN_AUTH]
+  Gateway:
+    Type: AWS::Serverless::Api
+    Properties:
+      StageName: rehearsal
+      EndpointConfiguration: REGIONAL
+      Cors:
+        AllowOrigin: !Sub "'${SiteOrigin}'"
+        AllowHeaders: "'Authorization,Content-Type'"
+        AllowMethods: "'GET,PUT,POST,DELETE,OPTIONS'"
+      Auth:
+        DefaultAuthorizer: SchoolUsers
+        AddDefaultAuthorizerToCorsPreflight: false
+        Authorizers:
+          SchoolUsers:
+            UserPoolArn: !GetAtt Pool.Arn
+      MethodSettings:
+        - ResourcePath: '/*'
+          HttpMethod: '*'
+          ThrottlingBurstLimit: 40
+          ThrottlingRateLimit: 15
+  School:
+    Type: AWS::Serverless::Function
+    Metadata:
+      BuildMethod: makefile
+    Properties:
+      CodeUri: ../../api/
+      Runtime: nodejs22.x
+      Handler: dist/school.handler
+      Timeout: 20
+      MemorySize: 512
+      Environment:
+        Variables:
+          ENV: production
+          TABLE_NAME: !Ref Records
+          GRANTS_TABLE: !Ref Grants
+          USER_POOL_CLIENT: !Ref WebClient
+          SITE_ORIGIN: !Ref SiteOrigin
+          WRITES_ENABLED: !Ref AllowWrites
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: [dynamodb:GetItem, dynamodb:Query, dynamodb:BatchGetItem, dynamodb:PutItem, dynamodb:DeleteItem, dynamodb:ConditionCheckItem]
+              Resource: !GetAtt Records.Arn
+            - Effect: Allow
+              Action: dynamodb:GetItem
+              Resource: !GetAtt Grants.Arn
+      Events:
+        SchoolRoutes:
+          Type: Api
+          Properties:
+            RestApiId: !Ref Gateway
+            Path: '/v1/{proxy+}'
+            Method: ANY
+  Logs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/aws/lambda/${School}'
+      RetentionInDays: 7
+Outputs:
+  ApiUrl:
+    Value: !Sub 'https://${Gateway}.execute-api.${AWS::Region}.${AWS::URLSuffix}/rehearsal'
+  UserPoolId:
+    Value: !Ref Pool
+  UserPoolClientId:
+    Value: !Ref WebClient
+  GrantTable:
+    Value: !Ref Grants
+  RecordTable:
+    Value: !Ref Records

@@ -70,8 +70,8 @@ export class ApiService {
   updateLearner(
     studentId: string,
     data: UpdateLearnerDto
-  ): Observable<ApiResponse> {
-    return this.http.put<ApiResponse>(
+  ): Observable<ApiResponse & { revision?: number }> {
+    return this.http.put<ApiResponse & { revision?: number }>(
       `${this.baseUrl}/v1/learners/${studentId}`,
       data
     );

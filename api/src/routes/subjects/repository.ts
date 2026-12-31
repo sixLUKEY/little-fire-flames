@@ -1,9 +1,19 @@
+import * as dynamo from '../../db/dynamo';
+import type { SubjectResponseDto } from './dto';
 import { Subject } from '../../db/models/subjects.model';
-import { CreateSubjectDto, DeleteSubjectDto, GetSubjectDto, UpdateSubjectDto } from './dto';
+import {
+  CreateSubjectDto,
+  DeleteSubjectDto,
+  GetSubjectDto,
+  UpdateSubjectDto,
+} from './dto';
 
-export const getSubjects = async (dto: GetSubjectDto): Promise<Subject[]> => {
+export const getSubjects = async (
+  dto: GetSubjectDto
+): Promise<SubjectResponseDto[]> => {
   const { subjectId } = dto;
-  
+  if (process.env.TABLE_NAME) return dynamo.list('SUBJECT', subjectId);
+
   if (subjectId) {
     const foundSubject = await Subject.findOne({
       where: {
@@ -19,7 +29,9 @@ export const getSubjects = async (dto: GetSubjectDto): Promise<Subject[]> => {
   return allSubjects || [];
 };
 
-export const createSubject = async (dto: CreateSubjectDto): Promise<Subject> => {
+export const createSubject = async (
+  dto: CreateSubjectDto
+): Promise<SubjectResponseDto> => {
   const { name, description } = dto;
 
   // Generate 8-digit subject ID
@@ -29,24 +41,31 @@ export const createSubject = async (dto: CreateSubjectDto): Promise<Subject> => 
     return Math.floor(Math.random() * (max - min + 1) + min).toString();
   };
 
-  let subjectId = generateSubjectId();
+  const subjectId = generateSubjectId();
   // Ensure uniqueness (simple retry, in production you might want a better approach)
-  let existing = await Subject.findOne({ where: { subjectId } });
-  while (existing) {
-    subjectId = generateSubjectId();
-    existing = await Subject.findOne({ where: { subjectId } });
-  }
-
-  const newSubject = await Subject.create({
+  const row = {
     name: name,
     description: description,
     subjectId: subjectId,
-  });
-
-  return newSubject;
+  };
+  if (process.env.TABLE_NAME) return dynamo.create('SUBJECT', row);
+  return Subject.create(row);
 };
 
-export const updateSubject = async (subjectId: string, dto: UpdateSubjectDto): Promise<Subject> => {
+export const updateSubject = async (
+  subjectId: string,
+  dto: UpdateSubjectDto
+): Promise<SubjectResponseDto> => {
+  const apply = (row: SubjectResponseDto) => {
+    if (dto.name !== undefined) {
+      row.name = dto.name;
+    }
+    if (dto.description !== undefined) {
+      row.description = dto.description;
+    }
+  };
+  if (process.env.TABLE_NAME) return dynamo.update('SUBJECT', subjectId, apply);
+
   const subjectToUpdate = await Subject.findOne({
     where: {
       subjectId: subjectId,
@@ -57,19 +76,14 @@ export const updateSubject = async (subjectId: string, dto: UpdateSubjectDto): P
     throw new Error('Subject not found');
   }
 
-  if (dto.name !== undefined) {
-    subjectToUpdate.name = dto.name;
-  }
-  if (dto.description !== undefined) {
-    subjectToUpdate.description = dto.description;
-  }
-
+  apply(subjectToUpdate);
   await subjectToUpdate.save();
   return subjectToUpdate;
 };
 
 export const deleteSubject = async (dto: DeleteSubjectDto): Promise<void> => {
   const { subjectId } = dto;
+  if (process.env.TABLE_NAME) return dynamo.remove('SUBJECT', subjectId);
 
   await Subject.destroy({
     where: {
@@ -77,4 +91,3 @@ export const deleteSubject = async (dto: DeleteSubjectDto): Promise<void> => {
     },
   });
 };
-

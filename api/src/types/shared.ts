@@ -5,8 +5,8 @@ import { CreateLearnerDto, LearnerListResponseDto, LearnerResponseDto, SubjectRe
 import { SubjectListResponseDto, SubjectResponseDto } from '../routes/subjects/dto';
 import { TeacherListResponseDto, TeacherResponseDto } from '../routes/teachers/dto';
 
-// Auth types (staff only; parents use studentId on Parents Corner)
-export type UserRole = 'teacher' | 'principal';
+// Auth types (roles granted by the school)
+export type UserRole = 'teacher' | 'principal' | 'parent';
 
 export interface AuthUser {
   userId: string;

@@ -58,6 +58,7 @@ export class UpdateLearner extends AbstractDialog implements OnInit {
 
     this.apiService
       .updateLearner(studentId, {
+        revision: this.learners().find((row) => row.studentId === studentId)?.revision,
         name: this.form.controls['name'].value || undefined,
         classId: this.form.controls['classId'].value || undefined,
       })

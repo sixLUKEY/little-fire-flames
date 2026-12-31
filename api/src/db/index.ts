@@ -21,6 +21,7 @@ let _modelsInitialized = false;
 async function fetchDbSecret(): Promise<DbSecret> {
   const arn = process.env.DB_SECRET_ARN;
   if (!arn) {
+    if (env === 'production') throw new Error('Missing production database secret');
     return {
       host: process.env.DB_HOST || process.env.HOST || 'localhost',
       username: process.env.DB_USER || process.env.POSTGRES_USER || 'myapp_user',
@@ -49,7 +50,7 @@ function buildSequelize(secret: DbSecret): Sequelize {
   return new Sequelize({
     ...config,
     dialectOptions: isProd
-      ? { ssl: { require: true, rejectUnauthorized: false } }
+      ? { ssl: { require: true, rejectUnauthorized: true } }
       : undefined,
   });
 }
@@ -67,7 +68,7 @@ async function registerModels(connection: Sequelize): Promise<void> {
 
 /**
  * Full database setup: fetch credentials, create connection, register models,
- * authenticate, and sync schema. Call once at app startup.
+ * and authenticate. Call once at app startup.
  */
 export async function initializeDb(): Promise<Sequelize> {
   if (_sequelize && _modelsInitialized) return _sequelize;
@@ -83,7 +84,7 @@ export async function initializeDb(): Promise<Sequelize> {
   }
 
   await _sequelize.authenticate();
-  await _sequelize.sync({ alter: true });
+  // Schema changes are never allowed in the Lambda request path.
   return _sequelize;
 }
 
@@ -99,6 +100,10 @@ export const sequelize = new Sequelize({
 });
 
 export async function initializeLocalDb(): Promise<Sequelize> {
+  if (env === 'production' || process.env.AWS_LAMBDA_FUNCTION_NAME || process.env.TABLE_NAME ||
+      !['localhost', '127.0.0.1', '::1', 'postgres'].includes(sequelize.config.host ?? '')) {
+    throw new Error('Local schema setup requires a development PostgreSQL host');
+  }
   await registerModels(sequelize);
   await sequelize.authenticate();
   await sequelize.sync({ alter: true });

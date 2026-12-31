@@ -1,10 +1,20 @@
+import * as dynamo from '../../db/dynamo';
+import type { ClassResponseDto } from './dto';
 import { Class } from '../../db/models/class.model';
-import { CreateClassDto, DeleteClassDto, GetClassDto, UpdateClassDto } from './dto';
-import { v4 as uuidv4 } from 'uuid';
+import {
+  CreateClassDto,
+  DeleteClassDto,
+  GetClassDto,
+  UpdateClassDto,
+} from './dto';
+import { randomUUID } from 'node:crypto';
 
-export const getClasses = async (dto: GetClassDto): Promise<Class[]> => {
+export const getClasses = async (
+  dto: GetClassDto
+): Promise<ClassResponseDto[]> => {
   const { classId } = dto;
-  
+  if (process.env.TABLE_NAME) return dynamo.list('CLASS', classId);
+
   if (classId) {
     const foundClass = await Class.findOne({
       where: {
@@ -20,20 +30,38 @@ export const getClasses = async (dto: GetClassDto): Promise<Class[]> => {
   return allClasses || [];
 };
 
-export const createClass = async (dto: CreateClassDto): Promise<Class> => {
+export const createClass = async (
+  dto: CreateClassDto
+): Promise<ClassResponseDto> => {
   const { name, teacherId, subjectIds } = dto;
 
-  const newClass = await Class.create({
-    classId: uuidv4(),
+  const row = {
+    classId: randomUUID(),
     name,
     teacherId,
     subjectIds: Array.isArray(subjectIds) ? subjectIds : [],
-  });
-
-  return newClass;
+  };
+  if (process.env.TABLE_NAME) return dynamo.create('CLASS', row);
+  return Class.create(row);
 };
 
-export const updateClass = async (classId: string, dto: UpdateClassDto): Promise<Class> => {
+export const updateClass = async (
+  classId: string,
+  dto: UpdateClassDto
+): Promise<ClassResponseDto> => {
+  const apply = (row: ClassResponseDto) => {
+    if (dto.name !== undefined) {
+      row.name = dto.name;
+    }
+    if (dto.teacherId !== undefined) {
+      row.teacherId = dto.teacherId;
+    }
+    if (dto.subjectIds !== undefined) {
+      row.subjectIds = Array.isArray(dto.subjectIds) ? dto.subjectIds : [];
+    }
+  };
+  if (process.env.TABLE_NAME) return dynamo.update('CLASS', classId, apply);
+
   const classToUpdate = await Class.findOne({
     where: {
       classId: classId,
@@ -44,22 +72,14 @@ export const updateClass = async (classId: string, dto: UpdateClassDto): Promise
     throw new Error('Class not found');
   }
 
-  if (dto.name !== undefined) {
-    classToUpdate.name = dto.name;
-  }
-  if (dto.teacherId !== undefined) {
-    classToUpdate.teacherId = dto.teacherId;
-  }
-  if (dto.subjectIds !== undefined) {
-    classToUpdate.subjectIds = Array.isArray(dto.subjectIds) ? dto.subjectIds : [];
-  }
-
+  apply(classToUpdate);
   await classToUpdate.save();
   return classToUpdate;
 };
 
 export const deleteClass = async (dto: DeleteClassDto): Promise<void> => {
   const { classId } = dto;
+  if (process.env.TABLE_NAME) return dynamo.remove('CLASS', classId);
 
   await Class.destroy({
     where: {

@@ -7,3 +7,5 @@ dist/
 data/
 *.db.txt
 api.zip
+
+.aws-sam/

@@ -147,7 +147,7 @@ export class SchoolRecords {
   }
 
   /** Shows saved entries at once, without loading everything again. */
-  keep(studentId: string, entries: TermResultEntry[]): void {
+  keep(studentId: string, entries: TermResultEntry[], revision?: number): void {
     const replaced = (old: TermResultEntry) =>
       entries.some((e) => e.term === Number(old.term) && e.year === Number(old.year));
     this.learners.update((list) =>
@@ -155,6 +155,7 @@ export class SchoolRecords {
         l.studentId === studentId
           ? {
               ...l,
+              revision: revision ?? l.revision,
               termResults: [...(l.termResults ?? []).filter((e) => !replaced(e)), ...entries],
             }
           : l,

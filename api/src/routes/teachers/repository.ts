@@ -1,10 +1,19 @@
+import * as dynamo from '../../db/dynamo';
+import type { TeacherResponseDto } from './dto';
 import { Teacher } from '../../db/models/teachers.model';
-import { CreateTeacherDto, DeleteTeacherDto, GetTeacherDto, UpdateTeacherDto } from './dto';
-import { randomUUID } from 'crypto';
+import {
+  CreateTeacherDto,
+  DeleteTeacherDto,
+  GetTeacherDto,
+  UpdateTeacherDto,
+} from './dto';
 
-export const getTeachers = async (dto: GetTeacherDto): Promise<Teacher[]> => {
+export const getTeachers = async (
+  dto: GetTeacherDto
+): Promise<TeacherResponseDto[]> => {
   const { teacherId } = dto;
-  
+  if (process.env.TABLE_NAME) return dynamo.list('TEACHER', teacherId);
+
   if (teacherId) {
     const foundTeacher = await Teacher.findOne({
       where: {
@@ -20,7 +29,9 @@ export const getTeachers = async (dto: GetTeacherDto): Promise<Teacher[]> => {
   return allTeachers || [];
 };
 
-export const createTeacher = async (dto: CreateTeacherDto): Promise<Teacher> => {
+export const createTeacher = async (
+  dto: CreateTeacherDto
+): Promise<TeacherResponseDto> => {
   const { name, description, classId } = dto;
 
   // Generate 8-digit teacher ID
@@ -30,24 +41,34 @@ export const createTeacher = async (dto: CreateTeacherDto): Promise<Teacher> => 
     return Math.floor(Math.random() * (max - min + 1) + min).toString();
   };
 
-  let teacherId = generateTeacherId();
-  let existing = await Teacher.findOne({ where: { teacherId } });
-  while (existing) {
-    teacherId = generateTeacherId();
-    existing = await Teacher.findOne({ where: { teacherId } });
-  }
-
-  const newTeacher = await Teacher.create({
+  const teacherId = generateTeacherId();
+  const row = {
     teacherId,
     name,
     description,
     classId: classId ?? null,
-  });
-
-  return newTeacher;
+  };
+  if (process.env.TABLE_NAME) return dynamo.create('TEACHER', row);
+  return Teacher.create(row);
 };
 
-export const updateTeacher = async (teacherId: string, dto: UpdateTeacherDto): Promise<Teacher> => {
+export const updateTeacher = async (
+  teacherId: string,
+  dto: UpdateTeacherDto
+): Promise<TeacherResponseDto> => {
+  const apply = (row: TeacherResponseDto) => {
+    if (dto.name !== undefined) {
+      row.name = dto.name;
+    }
+    if (dto.description !== undefined) {
+      row.description = dto.description;
+    }
+    if (dto.classId !== undefined) {
+      row.classId = dto.classId ?? null;
+    }
+  };
+  if (process.env.TABLE_NAME) return dynamo.update('TEACHER', teacherId, apply);
+
   const teacherToUpdate = await Teacher.findOne({
     where: {
       teacherId: teacherId,
@@ -58,22 +79,14 @@ export const updateTeacher = async (teacherId: string, dto: UpdateTeacherDto): P
     throw new Error('Teacher not found');
   }
 
-  if (dto.name !== undefined) {
-    teacherToUpdate.name = dto.name;
-  }
-  if (dto.description !== undefined) {
-    teacherToUpdate.description = dto.description;
-  }
-  if (dto.classId !== undefined) {
-    teacherToUpdate.classId = dto.classId ?? null;
-  }
-
+  apply(teacherToUpdate);
   await teacherToUpdate.save();
   return teacherToUpdate;
 };
 
 export const deleteTeacher = async (dto: DeleteTeacherDto): Promise<void> => {
   const { teacherId } = dto;
+  if (process.env.TABLE_NAME) return dynamo.remove('TEACHER', teacherId);
 
   await Teacher.destroy({
     where: {
@@ -81,5 +94,3 @@ export const deleteTeacher = async (dto: DeleteTeacherDto): Promise<void> => {
     },
   });
 };
-
-

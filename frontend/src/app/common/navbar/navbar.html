@@ -34,7 +34,9 @@
       >Contact</a
     >
     <a routerLink="/parents-corner" routerLinkActive="active">Parents’ Corner</a>
-    @if (auth.currentUser()) {
+    @if (auth.currentUser()?.role === 'parent') {
+      <button type="button" class="staff" (click)="auth.logout()">Sign out</button>
+    } @else if (auth.currentUser()) {
       <a class="staff studio" routerLink="/learner-centre">Open Teachers’ Corner</a>
     } @else {
       <a class="staff" routerLink="/login" aria-label="Staff sign in" routerLinkActive="active"

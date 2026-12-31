@@ -1,4 +1,3 @@
-import { Subject } from '../../db/models/subjects.model';
 import { HttpRawResponse, V1RequestOptions } from '../../types';
 import { CreateSubjectDto, DeleteSubjectDto, GetSubjectDto, UpdateSubjectDto, SubjectResponseDto, SubjectListResponseDto } from './dto';
 import { createSubject, deleteSubject, getSubjects, updateSubject } from './repository';
@@ -10,7 +9,7 @@ export const handleV1Subjects = async (
     subjectId: options.params.id,
   };
   
-  const subjects: Subject[] = await getSubjects(getDto);
+  const subjects = await getSubjects(getDto);
 
   const response: SubjectListResponseDto = {
     data: subjects.map((subject) => ({

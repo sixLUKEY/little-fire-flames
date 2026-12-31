@@ -2,6 +2,10 @@
 
 Little Fire Flames is a school portal. Principals manage classes, teachers, subjects and learners. Teachers enter term results, and Parents Corner displays published results. Local development uses Angular, an Express API and PostgreSQL. AWS deployment has a separate Lambda entry point.
 
+## Database migration rehearsal
+
+See the [local rehearsal and release gates](deploy/rehearsal/README.md). Production stays on the existing deployment. The new school handler uses DynamoDB and verified role assignments. The Express development and fictional demo paths remain separate.
+
 ## Run locally
 
 Use Node 22.22.0 (`.nvmrc`), npm 10 and Docker Compose. From the repository root, in a checkout intended for development, run the following commands.

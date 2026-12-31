@@ -25,6 +25,7 @@ const accounts = [
 ];
 
 async function startDemo() {
+  if (process.env.TABLE_NAME) throw new Error("Demo cannot access a configured table");
   if (
     process.env.NODE_ENV === 'production' ||
     process.env.ENV === 'production'

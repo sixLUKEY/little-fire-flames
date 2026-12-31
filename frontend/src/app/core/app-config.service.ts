@@ -16,16 +16,22 @@ export class AppConfigService {
     if (this.config) return this.config;
     try {
       const cfg = await firstValueFrom(this.http.get<AppConfig>('/config.json'));
+      if (
+        environment.production &&
+        (!cfg?.apiUrl?.startsWith('https://') ||
+          !cfg.cognito?.userPoolId ||
+          !cfg.cognito.clientId ||
+          !cfg.cognito.region)
+      ) {
+        throw new Error('Incomplete production configuration');
+      }
       if (cfg?.apiUrl) {
         this.config = cfg;
         return this.config;
       }
     } catch {
       if ((environment as { production?: boolean }).production) {
-        console.error(
-          '[AppConfig] Failed to load /config.json in production. ' +
-            'Run deploy/scripts/fetch-stack-config.js and redeploy the frontend.',
-        );
+        throw new Error('The school configuration is unavailable. Sign-in is disabled.');
       }
     }
     const env = environment as { apiUrl?: string; cognito?: AppConfig['cognito'] };

@@ -23,17 +23,19 @@ export class Login {
   protected loading = signal(false);
   protected visible = signal(false);
   protected errorMessage = signal('');
+  protected readonly parent = this.route.snapshot.queryParams['returnUrl'] === '/parents-corner';
   protected readonly ended = this.route.snapshot.queryParamMap.has('ended');
 
   protected onSubmit(): void {
     if (this.loading() || this.form.invalid) return;
     this.errorMessage.set('');
     this.loading.set(true);
-    const returnUrl = this.route.snapshot.queryParams['returnUrl'] ?? '/learner-centre';
+    const returnUrl: string = this.route.snapshot.queryParams['returnUrl'] ?? '';
     this.auth.login(this.form.getRawValue()).subscribe({
-      next: () => {
+      next: ({ role }) => {
         this.loading.set(false);
-        this.router.navigateByUrl(returnUrl);
+        const staffPage = returnUrl.startsWith('/learner-centre/') ? returnUrl : '/learner-centre';
+        this.router.navigateByUrl(role === 'parent' ? '/parents-corner' : staffPage);
       },
       error: (err: { error?: { message?: string }; message?: string; status?: number }) => {
         this.loading.set(false);
