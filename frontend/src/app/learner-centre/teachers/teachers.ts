@@ -1,34 +1,43 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
-import { ApiService } from '../../api/api.service';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { DialogService } from '../../common/dialog/dialog.service';
-import type { TeacherResponseDto } from '@api/types';
+import { Directory, type DirectoryRow, type Grouping } from '../directory/directory';
+import { SchoolRecords } from '../school-records';
+
+const NO_CLASS = 'Without a class';
 
 @Component({
   selector: 'app-teachers',
-  imports: [FormsModule],
+  imports: [Directory],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './teachers.html',
-  styleUrl: './teachers.css',
 })
-export class Teachers implements OnInit {
-  private readonly apiService = inject(ApiService);
-  protected readonly dialogService = inject(DialogService);
+export class Teachers {
+  protected readonly records = inject(SchoolRecords);
+  protected readonly dialogs = inject(DialogService);
 
-  protected entities = signal<TeacherResponseDto[]>([]);
-  protected selectedId = signal<string>('');
-
-  ngOnInit(): void {
-    this.apiService.getTeachers().subscribe({
-      next: (response) => this.entities.set(response.data),
-      error: (err) => console.error('Error fetching teachers:', err),
-    });
-  }
-
-  protected openUpdate(teacherId: string): void {
-    this.dialogService.show('updateTeacher', teacherId);
-  }
-
-  protected openDelete(teacherId: string): void {
-    this.dialogService.show('deleteTeacher', teacherId);
-  }
+  protected readonly filters = [
+    { key: 'with', label: 'With a class' },
+    { key: 'without', label: NO_CLASS },
+  ];
+  protected readonly groupings = computed<Grouping[]>(() => [
+    {
+      key: 'class',
+      label: 'Class',
+      order: [...this.records.classes().map((c) => c.name), NO_CLASS],
+    },
+  ]);
+  protected readonly rows = computed<DirectoryRow[]>(() =>
+    this.records.shownTeachers().map((teacher) => {
+      const names = this.records.classesOf(teacher).map((c) => c.name);
+      return {
+        id: teacher.teacherId,
+        name: teacher.name,
+        detail: teacher.description,
+        place: names.join(', ') || NO_CLASS,
+        placeColours: names.map((name) => this.records.colours()[name]),
+        filters: [names.length ? 'with' : 'without'],
+        groups: { class: names.length ? names : [NO_CLASS] },
+      };
+    }),
+  );
 }

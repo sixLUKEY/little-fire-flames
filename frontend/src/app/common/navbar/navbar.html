@@ -1,60 +1,45 @@
-<nav
-  class="navbar px-4 py-2 flex flex-wrap items-center gap-1 sm:gap-2 shrink-0"
->
-  <a
-    routerLink="/"
-    routerLinkActive="font-semibold nav-active"
-    [routerLinkActiveOptions]="{ exact: true }"
-    class="nav-link px-3 py-1.5 rounded text-sm transition-colors"
-  >
-    Home
+<nav aria-label="Main">
+  <a class="brand" routerLink="/" (click)="open.set(false)">
+    <img src="art/flame.webp" alt="" width="64" height="57" />
+    Little Fire Flames
   </a>
-
-  @if (auth.currentUser(); as user) {
-    @if (user.role === 'principal') {
-      <a
-        routerLink="/learner-centre/learners"
-        class="nav-link px-3 py-1.5 rounded text-sm transition-colors"
-        [class.font-semibold]="isTeachersCornerActive()"
-        [class.nav-active]="isTeachersCornerActive()"
-      >
-        Teachers corner
+  <button
+    type="button"
+    class="menu"
+    aria-controls="links"
+    [attr.aria-expanded]="open()"
+    (click)="open.set(!open())"
+  >
+    {{ open() ? 'Close' : 'Menu' }}
+  </button>
+  <div id="links" [class.open]="open()" (click)="open.set(false)">
+    <a
+      routerLink="/"
+      [class.active]="at('home')"
+      [attr.aria-current]="at('home') ? 'location' : null"
+      >Home</a
+    >
+    <a
+      routerLink="/"
+      fragment="classes"
+      [class.active]="at('classes')"
+      [attr.aria-current]="at('classes') ? 'location' : null"
+      >Our classes</a
+    >
+    <a
+      routerLink="/"
+      fragment="contact"
+      [class.active]="at('contact')"
+      [attr.aria-current]="at('contact') ? 'location' : null"
+      >Contact</a
+    >
+    <a routerLink="/parents-corner" routerLinkActive="active">Parents’ Corner</a>
+    @if (auth.currentUser()) {
+      <a class="staff studio" routerLink="/learner-centre">Open Teachers’ Corner</a>
+    } @else {
+      <a class="staff" routerLink="/login" aria-label="Staff sign in" routerLinkActive="active"
+        >Sign in
       </a>
     }
-    @if (user.role === 'principal' || user.role === 'teacher') {
-      <a
-        routerLink="/learner-centre/results"
-        routerLinkActive="font-semibold nav-active"
-        class="nav-link px-3 py-1.5 rounded text-sm transition-colors"
-      >
-        Results
-      </a>
-    }
-    <a
-      routerLink="/parents-corner"
-      routerLinkActive="font-semibold nav-active"
-      class="nav-link px-3 py-1.5 rounded text-sm transition-colors"
-    >
-      Parents Corner
-    </a>
-    <span class="navbar-user text-sm text-[var(--lff-ink-muted)] px-2">{{ user.email ?? user.role }}</span>
-    <button type="button" class="nav-link px-3 py-1.5 rounded text-sm transition-colors border-0 cursor-pointer bg-transparent" (click)="auth.logout()">
-      Sign out
-    </button>
-  } @else {
-    <a
-      routerLink="/parents-corner"
-      routerLinkActive="font-semibold nav-active"
-      class="nav-link px-3 py-1.5 rounded text-sm transition-colors"
-    >
-      Parents Corner
-    </a>
-    <a
-      routerLink="/login"
-      routerLinkActive="font-semibold nav-active"
-      class="nav-link px-3 py-1.5 rounded text-sm transition-colors"
-    >
-      Sign in
-    </a>
-  }
+  </div>
 </nav>

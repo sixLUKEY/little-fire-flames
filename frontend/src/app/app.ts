@@ -1,5 +1,8 @@
-import { Component, signal } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
+import { ViewportScroller } from '@angular/common';
+import { Component, inject } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
+import { filter, map } from 'rxjs';
 import { Navbar } from './common/navbar/navbar';
 
 @Component({
@@ -9,5 +12,17 @@ import { Navbar } from './common/navbar/navbar';
   styleUrl: './app.css',
 })
 export class App {
-  protected readonly title = signal('frontend');
+  constructor() {
+    // Links to a section leave room for the menu. The space above each heading does the rest.
+    inject(ViewportScroller).setOffset([0, 40]);
+  }
+
+  /** Teachers’ Corner is a screen of its own, without the website menu. */
+  protected readonly inStudio = toSignal(
+    inject(Router).events.pipe(
+      filter((event) => event instanceof NavigationEnd),
+      map((event) => event.urlAfterRedirects.startsWith('/learner-centre')),
+    ),
+    { initialValue: false },
+  );
 }

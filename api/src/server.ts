@@ -3,7 +3,7 @@ import cors from 'cors';
 import { routes } from './routes/routes';
 import { initializeLocalDb } from './db';
 
-const app = express();
+export const app = express();
 const PORT = process.env.PORT || 3000;
 
 app.use(cors());
@@ -108,4 +108,4 @@ async function start() {
   }
 }
 
-start();
+if (require.main === module) start();

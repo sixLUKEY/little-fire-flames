@@ -1,134 +1,57 @@
-<div class="parents-corner">
-  @if (!student()) {
-    <div class="landing">
-      <div class="landing-card">
-        <h1 class="landing-title">Parent's Corner</h1>
-        <p class="landing-subtitle">Enter your child's student ID to view their report</p>
-
-        <form [formGroup]="form" (ngSubmit)="onSubmit($event)" class="landing-form">
-          <label class="landing-label">
-            Student ID
-            <input
-              formControlName="studentId"
-              type="text"
-              class="landing-input"
-              placeholder="e.g. STU001"
-              autocomplete="off"
-            />
-          </label>
-          @if (notFound()) {
-            <p class="landing-error">No student found with this ID. Please check and try again.</p>
+@if (student(); as learner) {
+  <div class="desk">
+    <div class="bar">
+      @if (terms().length > 1) {
+        <div class="terms" role="group" aria-label="Published reports">
+          @for (term of terms(); track term.year + '-' + term.term) {
+            <button type="button" [attr.aria-pressed]="entry() === term" (click)="chosen.set(term)">
+              {{ termName(term, terms()) }}
+            </button>
           }
-          <button
-            type="submit"
-            [disabled]="loading() || !form.controls['studentId'].value?.trim()"
-            class="landing-button"
-          >
-            @if (loading()) {
-              <span class="landing-spinner" aria-hidden="true"></span>
-              Searching…
-            } @else {
-              View report
-            }
-          </button>
-        </form>
-      </div>
+        </div>
+      }
+      <button type="button" class="dialog-btn-secondary" (click)="viewAnotherChild()">
+        Another child
+      </button>
+      @if (report(); as r) {
+        <button type="button" class="dialog-btn-primary" (click)="download(r)">Download PDF</button>
+      }
     </div>
-  } @else {
-    <div class="report px-8 py-6 md:px-12">
-      <div class="report-inner">
-        <div class="report-header">
-          <span class="report-title">Parent's corner</span>
-          <span class="report-student-name">{{ student()!.name }}</span>
-        </div>
-
-        <div class="report-body">
-          <div class="feedback">
-            <!-- Term selector: tabs for each published term -->
-            <div class="term-tabs">
-              <p class="term-tabs-intro">Select a term to view published results:</p>
-              @if (publishedTermOptions().length) {
-                <div class="term-tabs-list" role="tablist">
-                  @for (opt of publishedTermOptions(); track opt.year + '-' + opt.term) {
-                    <button
-                      type="button"
-                      class="term-tab"
-                      [class.term-tab--active]="selectedTerm() === opt.term && selectedYear() === opt.year"
-                      (click)="selectTerm(opt.term, opt.year)"
-                      [attr.aria-selected]="selectedTerm() === opt.term && selectedYear() === opt.year"
-                    >
-                      <span class="term-tab-name">Term {{ opt.term }}</span>
-                      <span class="term-tab-dates">{{ getTermLabel(opt.term, opt.year) }}</span>
-                    </button>
-                  }
-                </div>
-              } @else {
-                <p class="no-terms-msg">No published results yet. Results will appear here once the school publishes them for a term.</p>
-              }
-            </div>
-
-            @if (currentTermEntry(); as entry) {
-              <div class="overall flex flex-wrap justify-between gap-4 mt-6">
-                <div class="term flex flex-col">
-                  <div class="term-meta flex flex-wrap gap-2">
-                    <span>Term {{ entry.term }} {{ entry.year }}</span>
-                    <span>{{ getTermLabel(entry.term, entry.year) }}</span>
-                  </div>
-                  <div class="progress">
-                    Overall progress: {{ overallProgress(entry.subjects) }}
-                  </div>
-                </div>
-                <div class="feedback-block">
-                  <p class="feedback-text">
-                    Report for {{ student()!.name }} (ID: {{ student()!.studentId }}).
-                    Subject results and feedback for this term.
-                  </p>
-                </div>
-              </div>
-
-              <div class="subjects mt-6">
-                @if (entry.subjects.length) {
-                  <table class="results-table">
-                    <thead>
-                      <tr>
-                        <th>Subject</th>
-                        <th>Score</th>
-                        <th>Feedback</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      @for (r of entry.subjects; track r.name) {
-                        <tr>
-                          <td>{{ r.name }}</td>
-                          <td class="score">{{ r.result != null ? r.result : '—' }}</td>
-                          <td>{{ r.feedback || '—' }}</td>
-                        </tr>
-                      }
-                    </tbody>
-                  </table>
-                } @else {
-                  <div class="no-results">
-                    <p>No subject results for this term.</p>
-                  </div>
-                }
-              </div>
-            } @else if (publishedTermOptions().length) {
-              <div class="no-results mt-6">
-                <p>No published results for Term {{ selectedTerm() }} {{ selectedYear() }}.</p>
-              </div>
-            }
-          </div>
-        </div>
-
-        <div class="report-actions">
-          <button type="button" class="btn btn-secondary" (click)="viewAnotherStudent()">
-            View another student
-          </button>
-          <button type="button" class="btn btn-primary" (click)="downloadPdf()" [disabled]="!currentTermEntry()">
-            Download PDF
-          </button>
-        </div>
-      </div>
-    </div>
-  }
-</div>
+    <app-report-sheet [child]="learner.name" [studentId]="learner.studentId" [report]="report()" />
+  </div>
+} @else {
+  <div class="portal">
+    <img src="art/reading.webp" alt="" />
+    <section class="panel">
+      <h1 class="page-title">Parents’ Corner</h1>
+      <p class="muted">
+        Enter your child’s student ID to see their term reports and teacher feedback.
+      </p>
+      <form [formGroup]="form" (ngSubmit)="onSubmit($event)">
+        <label class="field">
+          Student ID
+          <input
+            class="dialog-input"
+            formControlName="studentId"
+            placeholder="e.g. 12345678"
+            autocomplete="off"
+            required
+            [readonly]="loading()"
+            (input)="error.set('')"
+          />
+        </label>
+        @if (error()) {
+          <p role="alert" class="notice">{{ error() }}</p>
+        }
+        <button
+          class="dialog-btn-primary"
+          type="submit"
+          [disabled]="loading() || !form.controls['studentId'].value?.trim()"
+        >
+          {{ loading() ? 'Searching…' : 'View report' }}
+        </button>
+      </form>
+      <p>Need a student ID? <a routerLink="/" fragment="contact">Contact the school</a></p>
+    </section>
+  </div>
+}

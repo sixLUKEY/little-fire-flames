@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 import { loginPageGuard } from './auth/auth.guard';
 import { roleGuard } from './auth/role.guard';
+import type { LearnerCentre } from './learner-centre/learner-centre';
 
 export const routes: Routes = [
   {
@@ -16,6 +17,7 @@ export const routes: Routes = [
     path: 'learner-centre',
     loadComponent: () => import('./learner-centre/learner-centre').then(m => m.LearnerCentre),
     canActivate: [roleGuard({ allowedRoles: ['principal', 'teacher'], loginRedirect: '/login' })],
+    canDeactivate: [(page: LearnerCentre) => page.mayLeave()],
     children: [
       {
         path: '',

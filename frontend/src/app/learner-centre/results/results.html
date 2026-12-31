@@ -1,149 +1,285 @@
-<div class="results p-6 space-y-6">
-  <h3 class="text-xl font-semibold">Manage Learner Results by Term</h3>
-  <p class="text-sm text-[var(--lff-ink-muted)]">
-    Results are saved per term (South African school terms). Save as <strong>draft</strong> to edit later, or <strong>publish</strong> to lock results for parents. Published results cannot be edited.
-  </p>
-
-  <form [formGroup]="form" (ngSubmit)="saveAsDraft()" class="space-y-4">
-    <div class="space-y-2">
-      <label class="block text-sm font-medium">
-        Select Class
-        <select
-          formControlName="classId"
-          (change)="onClassSelected()"
-          class="dialog-select max-w-md"
-        >
-          <option value="">— Select a class —</option>
-          @for (cls of classes(); track cls.classId) {
-            <option [value]="cls.classId">{{ cls.name }} ({{ cls.classId }})</option>
+<section class="panel" aria-label="Term results">
+  <div class="tools" [class.behind]="open()">
+    <div class="line">
+      <div class="seg" role="group" aria-label="Mark by">
+        <button type="button" [attr.aria-pressed]="by() === 'child'" (click)="by.set('child')">
+          By child
+        </button>
+        <button type="button" [attr.aria-pressed]="by() === 'subject'" (click)="by.set('subject')">
+          By subject
+        </button>
+      </div>
+      <span class="sub dates">{{ termLabel() }}</span>
+      <div class="line end">
+        <div class="seg" role="group" aria-label="Term">
+          @for (term of terms; track term) {
+            <button
+              type="button"
+              [attr.aria-pressed]="records.term() === term"
+              (click)="records.term.set(term)"
+            >
+              Term {{ term }}
+            </button>
           }
-        </select>
-      </label>
+        </div>
+        <div class="year" role="group" aria-label="Year">
+          <button
+            type="button"
+            aria-label="Year before"
+            [disabled]="records.year() <= firstYear"
+            (click)="records.year.set(records.year() - 1)"
+          >
+            ‹
+          </button>
+          <span aria-live="polite">{{ records.year() }}</span>
+          <button
+            type="button"
+            aria-label="Year after"
+            [disabled]="records.year() >= lastYear"
+            (click)="records.year.set(records.year() + 1)"
+          >
+            ›
+          </button>
+        </div>
+      </div>
     </div>
-
-    @if (selectedClass()) {
-      <div class="space-y-2">
-        <label class="block text-sm font-medium">
-          Select Learner
-          <select
-            formControlName="studentId"
-            (change)="onLearnerSelected()"
-            class="dialog-select max-w-md"
-            [disabled]="learners().length === 0"
-          >
-            <option value="">— Select a learner —</option>
-            @for (learner of learners(); track learner.studentId) {
-              <option [value]="learner.studentId">{{ learner.name }} ({{ learner.studentId }})</option>
+  </div>
+  @if (records.status() === 'loading') {
+    <p class="message" role="status">Loading results…</p>
+  } @else if (records.status() === 'error') {
+    <div class="message" role="alert">
+      <p>Couldn’t load school records.</p>
+      <button type="button" class="dialog-btn-secondary" (click)="records.load()">Try again</button>
+    </div>
+  } @else if (!records.reportLearners().length) {
+    <div class="message">
+      <p>No learners in {{ records.chosen()?.name ?? 'any class' }} yet.</p>
+      @if (records.chosen()) {
+        <button type="button" class="dialog-btn-secondary" (click)="records.choose(null)">
+          Show all classes
+        </button>
+      }
+    </div>
+  } @else {
+    <div class="split" [class.open]="open()">
+      <div class="side">
+        @if (by() === 'child') {
+          <div class="tally" role="group" aria-label="Filter by report">
+            @for (item of tally(); track item.key) {
+              <button
+                type="button"
+                [attr.aria-pressed]="filter() === item.key"
+                (click)="filter.set(item.key)"
+              >
+                <b>{{ item.count }}</b> {{ item.label }}
+              </button>
             }
-          </select>
-        </label>
-        @if (learners().length === 0) {
-          <p class="text-sm text-[var(--lff-ink-muted)] mt-1">No learners in this class.</p>
-        }
-      </div>
-    }
-
-    @if (selectedLearner() && classSubjects().length > 0) {
-      <div class="flex flex-wrap items-end gap-4 border-t pt-4">
-        <div class="space-y-1">
-          <label class="block text-sm font-medium">Term</label>
-          <select
-            formControlName="term"
-            (change)="onTermOrYearChange()"
-            class="dialog-select w-32"
-          >
-            @for (t of [1,2,3,4]; track t) {
-              <option [value]="t">Term {{ t }}</option>
-            }
-          </select>
-        </div>
-        <div class="space-y-1">
-          <label class="block text-sm font-medium">Year</label>
-          <select
-            formControlName="year"
-            (change)="onTermOrYearChange()"
-            class="dialog-select w-28"
-          >
-            @for (y of yearsAvailable; track y) {
-              <option [value]="y">{{ y }}</option>
-            }
-          </select>
-        </div>
-        @if (selectedTermEntry(); as entry) {
-          <span
-            class="results-badge"
-            [class.results-badge--draft]="entry.status === 'draft'"
-            [class.results-badge--published]="entry.status === 'published'"
-          >
-            {{ entry.status === 'published' ? 'Published' : 'Draft' }}
-          </span>
-        }
-      </div>
-
-      <div class="border-t pt-4">
-        <h4 class="text-lg font-semibold mb-4">
-          Subject results for {{ selectedLearner()?.name }} — Term {{ selectedTerm() }} {{ selectedYear() }}
-        </h4>
-
-        @if (isPublished()) {
-          <p class="text-sm text-[var(--lff-ink-muted)] mb-4">These results are published and cannot be edited.</p>
-        }
-
-        <div class="space-y-4">
-          @for (subject of classSubjects(); track subject.subjectId; let i = $index) {
-            <div class="results-card">
-              <h5 class="font-medium">{{ subject.name }}</h5>
-              <p class="text-sm text-[var(--lff-ink-muted)]">{{ subject.description }}</p>
-              <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-3">
-                <div>
-                  <label class="block text-sm font-medium mb-1">Score</label>
-                    <input
-                    type="number"
-                    [formControl]="getResultControl(i)"
-                    min="0"
-                    max="7"
-                    class="dialog-input"
-                    [readonly]="isPublished()"
-                  />
-                </div>
-                <div>
-                  <label class="block text-sm font-medium mb-1">Feedback</label>
-                  <textarea
-                    [formControl]="getFeedbackControl(i)"
-                    rows="3"
-                    class="dialog-input"
-                    [readonly]="isPublished()"
-                    placeholder="Feedback for this subject…"
-                  ></textarea>
-                </div>
+          </div>
+          <div class="scroll" tabindex="0" role="region" aria-label="Children">
+            @for (group of groups(); track group.cls.classId) {
+              <button
+                type="button"
+                class="group"
+                [attr.aria-expanded]="!folded().has(group.cls.classId)"
+                (click)="fold(group.cls.classId)"
+              >
+                <span class="dot" [style.background]="records.colours()[group.cls.name]"></span>
+                {{ group.cls.name }} <span class="count">{{ group.learners.length }}</span>
+              </button>
+              @if (!folded().has(group.cls.classId)) {
+                @for (item of group.learners; track item.studentId) {
+                  <button
+                    type="button"
+                    class="pick"
+                    [attr.aria-current]="item.studentId === learner()?.studentId"
+                    (click)="pickLearner(item.studentId)"
+                  >
+                    <i [class]="records.statusOf(item)"></i>
+                    <span>{{ item.name }}</span>
+                    <span class="sr-only">{{ labels[records.statusOf(item)] }}</span>
+                    <small>{{ drafts.unsaved(item) ? 'Unsaved' : scoredOf(item) }}</small>
+                  </button>
+                }
+              }
+            } @empty {
+              <div class="message">
+                <p>Nobody here.</p>
+                <button type="button" class="dialog-btn-secondary" (click)="filter.set('')">
+                  Show all
+                </button>
               </div>
-            </div>
-          }
-        </div>
-
-        @if (!isPublished()) {
-          <div class="flex gap-2 justify-end mt-6">
-            <button
-              type="button"
-              (click)="saveAsDraft()"
-              class="dialog-btn-secondary"
-            >
-              Save as draft
-            </button>
-            <button
-              type="button"
-              (click)="publish()"
-              class="dialog-btn-primary"
-            >
-              Publish results
-            </button>
+            }
+          </div>
+        } @else {
+          <div class="scroll" tabindex="0" role="region" aria-label="Subjects">
+            @for (item of subjects(); track item.subjectId) {
+              <button
+                type="button"
+                class="pick"
+                [attr.aria-current]="item.subjectId === subject()?.subjectId"
+                (click)="pickSubject(item.subjectId)"
+              >
+                <span>{{ item.name }}</span>
+                <small>{{ item.scored }}/{{ item.learners.length }}</small>
+              </button>
+            }
           </div>
         }
       </div>
-    }
-
-    @if (loading()) {
-      <p class="text-sm text-[var(--lff-ink-muted)]">Loading…</p>
-    }
-  </form>
-</div>
+      <div class="sheet">
+        @if (by() === 'child' && learner(); as learner) {
+          <header>
+            <button type="button" class="back" (click)="open.set(false)">‹ Children</button>
+            <div>
+              <h2>{{ learner.name }}</h2>
+              <p class="sub">{{ learnerClass()?.name }} · {{ learner.studentId }}</p>
+            </div>
+            <span class="tag end {{ records.statusOf(learner) }}">{{
+              labels[records.statusOf(learner)]
+            }}</span>
+          </header>
+          <div class="scroll" #sheet tabindex="0" role="region" aria-label="Report">
+            <div class="heads" aria-hidden="true">
+              <span>Subject</span>
+              <span class="line"
+                >Score
+                @if (records.term() > 1) {
+                  <span class="key end">Term {{ records.term() - 1 }}</span>
+                }
+              </span>
+              <span>Comment</span>
+            </div>
+            @for (item of learnerSubjects(); track sheetKey(item.subjectId)) {
+              @let mark = drafts.mark(learner, item.name);
+              <lff-mark-row
+                [name]="item.name"
+                [detail]="item.description"
+                [label]="learner.name + ', ' + item.name"
+                [score]="mark.result"
+                [comment]="mark.feedback"
+                [previous]="previous(learner, item.name)"
+                [previousTerm]="'Term ' + (records.term() - 1)"
+                [locked]="records.statusOf(learner) === 'published'"
+                (scored)="drafts.change(learner, item.name, { result: $event })"
+                (commented)="drafts.change(learner, item.name, { feedback: $event })"
+              />
+            } @empty {
+              <p class="message">No subjects available for this class.</p>
+            }
+          </div>
+        } @else if (subject(); as subject) {
+          <header>
+            <button type="button" class="back" (click)="open.set(false)">‹ Subjects</button>
+            <div>
+              <h2>{{ subject.name }}</h2>
+              <p class="sub">{{ subject.description }}</p>
+            </div>
+          </header>
+          <div class="scroll" #sheet tabindex="0" role="region" [attr.aria-label]="subject.name">
+            <div class="heads" aria-hidden="true">
+              <span>Child</span>
+              <span class="line"
+                >Score
+                @if (records.term() > 1) {
+                  <span class="key end">Term {{ records.term() - 1 }}</span>
+                }
+              </span>
+              <span>Comment</span>
+            </div>
+            @for (item of subject.learners; track sheetKey(item.studentId)) {
+              @let mark = drafts.mark(item, subject.name);
+              @let locked = records.statusOf(item) === 'published';
+              <lff-mark-row
+                [name]="item.name"
+                [detail]="(records.classOf(item)?.name ?? '') + (locked ? ' · Published' : '')"
+                [label]="item.name + ', ' + subject.name"
+                [score]="mark.result"
+                [comment]="mark.feedback"
+                [previous]="previous(item, subject.name)"
+                [previousTerm]="'Term ' + (records.term() - 1)"
+                [locked]="locked"
+                (scored)="drafts.change(item, subject.name, { result: $event })"
+                (commented)="drafts.change(item, subject.name, { feedback: $event })"
+              />
+            }
+          </div>
+        }
+        <footer>
+          <div class="state">
+            @if (drafts.failed()) {
+              <p class="notice" role="alert">{{ drafts.failed() }}</p>
+            } @else {
+              <p role="status">
+                @if (drafts.saving()) {
+                  Saving…
+                } @else if (drafts.message()) {
+                  {{ drafts.message() }}
+                } @else if (by() === 'subject') {
+                  {{ subject()?.scored }} of {{ subject()?.learners?.length }} children scored.
+                } @else if (learner(); as learner) {
+                  {{
+                    records.statusOf(learner) === 'published'
+                      ? 'Published for parents, so it is locked.'
+                      : missingText(learner)
+                  }}
+                }
+              </p>
+            }
+          </div>
+          <button
+            type="button"
+            class="dialog-btn-secondary"
+            [disabled]="!drafts.count() || drafts.saving()"
+            (click)="drafts.save()"
+          >
+            {{ drafts.count() > 1 ? 'Save ' + drafts.count() + ' drafts' : 'Save draft' }}
+          </button>
+          <button type="button" class="dialog-btn-secondary" (click)="next()">
+            Next {{ by() }}
+          </button>
+          @if (by() === 'child' && learner(); as learner) {
+            @if (records.statusOf(learner) !== 'published') {
+              <button
+                type="button"
+                class="dialog-btn-primary"
+                [disabled]="
+                  drafts.saving() || !learnerSubjects().length || drafts.missing(learner).length > 0
+                "
+                (click)="confirmPublish.showModal()"
+              >
+                Publish
+              </button>
+            }
+            <dialog
+              #confirmPublish
+              class="lff-dialog lff-dialog-open"
+              aria-labelledby="confirm-heading"
+            >
+              <h2 id="confirm-heading">Publish this report?</h2>
+              <p>
+                Parents will see {{ learner.name }}’s results for Term {{ records.term() }} of
+                {{ records.year() }}. You won’t be able to edit them afterwards.
+              </p>
+              <div class="line">
+                <button
+                  type="button"
+                  class="dialog-btn-secondary end"
+                  (click)="confirmPublish.close()"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  class="dialog-btn-primary"
+                  (click)="confirmPublish.close(); drafts.publish(learner)"
+                >
+                  Publish
+                </button>
+              </div>
+            </dialog>
+          }
+        </footer>
+      </div>
+    </div>
+  }
+</section>

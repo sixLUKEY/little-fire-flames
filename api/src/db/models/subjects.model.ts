@@ -1,5 +1,4 @@
-import { DataTypes, Model } from 'sequelize';
-import { sequelize } from '..';
+import { DataTypes, Model, Sequelize } from 'sequelize';
 
 export class Subject extends Model {
   declare name: string;
@@ -7,21 +6,23 @@ export class Subject extends Model {
   declare subjectId: string;
 }
 
-Subject.init(
-  {
-    subjectId: {
-      type: DataTypes.STRING,
-      allowNull: false,
-      primaryKey: true,
+export function initSubjectModel(sequelize: Sequelize) {
+  Subject.init(
+    {
+      subjectId: {
+        type: DataTypes.STRING,
+        allowNull: false,
+        primaryKey: true,
+      },
+      name: {
+        type: DataTypes.STRING,
+        allowNull: false,
+      },
+      description: {
+        type: DataTypes.STRING,
+        allowNull: false,
+      },
     },
-    name: {
-      type: DataTypes.STRING,
-      allowNull: false,
-    },
-    description: {
-      type: DataTypes.STRING,
-      allowNull: false,
-    },
-  },
-  { sequelize, tableName: 'subjects' }
-);
+    { sequelize, tableName: 'subjects' }
+  );
+}

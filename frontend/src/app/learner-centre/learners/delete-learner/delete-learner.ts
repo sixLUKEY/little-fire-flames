@@ -45,6 +45,7 @@ export class DeleteLearner extends AbstractDialog implements OnInit {
 
     this.apiService.deleteLearner(studentId).subscribe({
       next: () => {
+        this.dialogService.notifyDataChanged();
         this.form.reset();
         this.closeDialog();
       },

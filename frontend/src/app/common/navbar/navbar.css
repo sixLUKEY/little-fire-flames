@@ -1,15 +1,116 @@
-.navbar {
-  background: var(--lff-ink);
-  color: var(--lff-surface-elevated);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+/* Stays in view. While scrolling, a tall header loses some of the space above it. */
+:host {
+  display: block;
+  position: sticky;
+  top: min(0px, (76px - var(--header-height)) / 2);
+  z-index: 10;
+  background: var(--lff-surface);
+  box-shadow: 0 1px 0 var(--lff-border);
 }
-
-.nav-link:hover {
-  background: var(--lff-primary-soft);
-  color: var(--lff-surface-elevated);
+nav,
+#links,
+.brand,
+.staff,
+.menu {
+  display: flex;
+  align-items: center;
 }
-
-.nav-link.nav-active {
-  background: rgba(255, 153, 44, 0.2);
-  color: var(--lff-surface-elevated);
+nav {
+  position: relative;
+  z-index: 5;
+  font-size: clamp(17px, 1.3vw, 20px);
+  line-height: 1.55;
+  width: var(--page-width);
+  margin: auto;
+  height: var(--header-height);
+  gap: clamp(28px, 5vw, 80px);
+}
+.brand {
+  font: clamp(16px, 1.4vw, 21px) var(--display);
+  gap: 0.5rem;
+  letter-spacing: -0.04em;
+}
+.brand img {
+  width: clamp(48px, 4.6vw, 66px);
+}
+#links {
+  flex: 1;
+  font-weight: 650;
+  font-size: clamp(15px, 1.16vw, 18px);
+  gap: clamp(18px, 2vw, 32px);
+}
+#links a,
+.staff {
+  padding-block: 0.65rem;
+  position: relative;
+}
+#links .staff {
+  margin-left: auto;
+}
+#links .studio {
+  padding: 0.45rem 1.1rem;
+  border: 1px solid var(--lff-border-strong);
+  border-radius: 3rem;
+  background: var(--lff-surface-elevated);
+  white-space: nowrap;
+}
+#links :is(a, button):hover,
+.active {
+  color: var(--berry);
+}
+.active::after {
+  content: '';
+  position: absolute;
+  inset: auto -6% 0;
+  height: 0.6rem;
+  background: url('/art/underline.webp') center/100% auto no-repeat;
+}
+.menu {
+  display: none;
+}
+@media (max-width: 1100px) {
+  nav {
+    justify-content: space-between;
+    gap: 0;
+  }
+  .menu {
+    display: flex;
+    gap: 0.45rem;
+    font-weight: 650;
+    padding: 0.65rem;
+  }
+  #links {
+    display: none;
+    position: absolute;
+    top: 96%;
+    width: 100%;
+    padding: 0.75rem;
+    background: var(--lff-surface-elevated);
+    box-shadow: var(--shadow);
+    border: 1px solid var(--lff-border);
+    border-radius: 1.25rem;
+    font-size: 1.05rem;
+  }
+  #links.open {
+    display: grid;
+    gap: 0;
+  }
+  #links .staff {
+    margin: 0;
+  }
+  #links a {
+    padding: 0.8rem;
+    border-radius: 0.75rem;
+  }
+  #links .studio {
+    border-width: 1px 0 0;
+    border-radius: 0;
+    color: var(--forest);
+  }
+  .active {
+    background: var(--lff-surface);
+  }
+  .active::after {
+    display: none;
+  }
 }

@@ -5,6 +5,7 @@
   "main": "index.js",
   "scripts": {
     "dev": "concurrently --kill-others-on-fail \"npm run dev:api\" \"npm run dev:frontend\"",
+    "dev:demo": "docker compose up -d --wait demo-db && concurrently --kill-others-on-fail \"npm --prefix api run dev:demo\" \"npm --prefix frontend run dev:demo\"",
     "dev:api": "npm --prefix api run dev",
     "dev:frontend": "npm --prefix frontend run dev",
     "install:all": "npm ci && npm --prefix api ci && npm --prefix frontend ci",

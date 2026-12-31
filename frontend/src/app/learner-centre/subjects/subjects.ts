@@ -1,34 +1,46 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
-import { ApiService } from '../../api/api.service';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { DialogService } from '../../common/dialog/dialog.service';
-import type { SubjectResponseDto } from '@api/types';
+import { Directory, type DirectoryRow, type Grouping } from '../directory/directory';
+import { SchoolRecords } from '../school-records';
+
+const UNUSED = 'Not used yet';
 
 @Component({
   selector: 'app-subjects',
-  imports: [FormsModule],
+  imports: [Directory],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './subjects.html',
-  styleUrl: './subjects.css',
 })
-export class Subjects implements OnInit {
-  private readonly apiService = inject(ApiService);
-  protected readonly dialogService = inject(DialogService);
+export class Subjects {
+  protected readonly records = inject(SchoolRecords);
+  protected readonly dialogs = inject(DialogService);
 
-  protected entities = signal<SubjectResponseDto[]>([]);
-  protected selectedId = signal<string>('');
-
-  ngOnInit(): void {
-    this.apiService.getSubjects().subscribe({
-      next: (response) => this.entities.set(response.data),
-      error: (err) => console.error('Error fetching subjects:', err),
+  protected readonly filters = [
+    { key: 'used', label: 'Used' },
+    { key: 'unused', label: UNUSED },
+  ];
+  protected readonly groupings = computed<Grouping[]>(() => [
+    { key: 'use', label: 'Use', order: ['Every class', 'Some classes', UNUSED] },
+    { key: 'class', label: 'Class', order: [...this.records.classes().map((c) => c.name), UNUSED] },
+  ]);
+  protected readonly rows = computed<DirectoryRow[]>(() => {
+    const classes = this.records.classes();
+    const shown = this.records.shownClasses();
+    return this.records.shownSubjects().map((subject) => {
+      const used = classes.filter((c) => this.records.subjectsOf(c).includes(subject));
+      const every = used.length > 0 && used.length === classes.length;
+      return {
+        id: subject.subjectId,
+        name: subject.name,
+        detail: subject.description,
+        place: every ? 'Every class' : used.map((c) => c.name).join(', ') || UNUSED,
+        placeColours: every ? [] : used.map((c) => this.records.colours()[c.name]),
+        filters: [used.length ? 'used' : 'unused'],
+        groups: {
+          use: [every ? 'Every class' : used.length ? 'Some classes' : UNUSED],
+          class: used.length ? used.filter((c) => shown.includes(c)).map((c) => c.name) : [UNUSED],
+        },
+      };
     });
-  }
-
-  protected openUpdate(subjectId: string): void {
-    this.dialogService.show('updateSubject', subjectId);
-  }
-
-  protected openDelete(subjectId: string): void {
-    this.dialogService.show('deleteSubject', subjectId);
-  }
+  });
 }

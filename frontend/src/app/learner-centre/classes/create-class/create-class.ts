@@ -2,6 +2,7 @@ import { Component, inject, OnInit, signal } from '@angular/core';
 import { FormGroup, NonNullableFormBuilder, ReactiveFormsModule, FormArray, FormControl } from '@angular/forms';
 import { CommonModule } from '@angular/common';
 import { ApiService } from 'src/app/api/api.service';
+import { DialogService } from 'src/app/common/dialog/dialog.service';
 import { AbstractDialog } from 'src/app/common/dialog/abstract-dialog';
 import type { SubjectResponseDto, TeacherResponseDto, CreateClassDto } from '@api/types';
 
@@ -14,6 +15,7 @@ import type { SubjectResponseDto, TeacherResponseDto, CreateClassDto } from '@ap
 export class CreateClass extends AbstractDialog implements OnInit {
   private readonly apiService = inject(ApiService);
   private readonly formBuilder = inject(NonNullableFormBuilder);
+  private readonly dialogService = inject(DialogService);
 
   protected subjects = signal<SubjectResponseDto[]>([]);
   protected teachers = signal<TeacherResponseDto[]>([]);
@@ -78,6 +80,7 @@ export class CreateClass extends AbstractDialog implements OnInit {
     this.apiService.createClass(createData).subscribe({
       next: (response) => {
         console.log('Class created successfully:', response);
+        this.dialogService.notifyDataChanged();
         this.form.reset();
         this.closeDialog();
       },

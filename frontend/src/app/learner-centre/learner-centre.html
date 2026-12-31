@@ -1,45 +1,67 @@
-<div class="learner-centre">
-  <nav class="learner-centre-subnav">
-    @if (auth.hasRole('principal')) {
-      <a
-        routerLink="/learner-centre/learners"
-        routerLinkActive="subnav-active"
-        [routerLinkActiveOptions]="{ exact: false }"
-        class="subnav-link"
+<div class="workspace">
+  <div class="rail">
+    <div class="brand">
+      <img src="art/flame.webp" alt="" width="40" height="36" />
+      <p>Teachers’ Corner <span>Staff only</span></p>
+      <button
+        type="button"
+        class="more"
+        aria-controls="more"
+        [attr.aria-expanded]="more()"
+        (click)="more.set(!more())"
       >
-        Learners
-      </a>
-      <a
-        routerLink="/learner-centre/classes"
-        routerLinkActive="subnav-active"
-        class="subnav-link"
-      >
-        Classes
-      </a>
-      <a
-        routerLink="/learner-centre/subjects"
-        routerLinkActive="subnav-active"
-        class="subnav-link"
-      >
-        Subjects
-      </a>
-      <a
-        routerLink="/learner-centre/teachers"
-        routerLinkActive="subnav-active"
-        class="subnav-link"
-      >
-        Teachers
-      </a>
+        {{ more() ? 'Close' : 'More' }}
+      </button>
+    </div>
+    <nav aria-label="Teachers’ Corner">
+      @for (page of pages(); track page.name) {
+        <a
+          [routerLink]="page.name.toLowerCase()"
+          [queryParams]="{ class: records.chosen()?.classId }"
+          routerLinkActive="active"
+          ariaCurrentWhenActive="page"
+          >{{ page.name }}
+          @if (records.status() === 'ready') {
+            <span class="count">{{ page.count }}</span>
+          }
+        </a>
+      }
+    </nav>
+    <div class="low" id="more" [class.open]="more()">
+      <a routerLink="/">School website</a>
+      <button type="button" (click)="auth.logout()">Sign out</button>
+    </div>
+  </div>
+  <div class="work">
+    @if (auth.expired()) {
+      <p class="ending" role="status">
+        Your sign-in has ended. Save or publish your work, then sign in again.
+      </p>
     }
-    <a
-      routerLink="/learner-centre/results"
-      routerLinkActive="subnav-active"
-      class="subnav-link"
-    >
-      Results
-    </a>
-  </nav>
-  <div class="learner-centre-content">
+    <header>
+      <h1>{{ title() }}</h1>
+      @if (records.classes().length) {
+        <div class="choice" role="group" aria-label="Class shown on every page">
+          <button
+            type="button"
+            [attr.aria-pressed]="!records.chosen()"
+            (click)="records.choose(null)"
+          >
+            All classes
+          </button>
+          @for (cls of records.classes(); track cls.classId) {
+            <button
+              type="button"
+              [attr.aria-pressed]="records.chosen() === cls"
+              (click)="records.choose(cls.classId)"
+            >
+              <span class="dot" [style.background]="records.colours()[cls.name]"></span
+              >{{ cls.name }}
+            </button>
+          }
+        </div>
+      }
+    </header>
     <router-outlet />
   </div>
 </div>

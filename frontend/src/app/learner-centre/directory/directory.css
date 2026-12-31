@@ -1,0 +1,101 @@
+:host {
+  display: contents;
+}
+li {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1.4fr) 130px;
+  align-items: center;
+  gap: 0.2rem 1rem;
+  min-height: 52px;
+  padding: 0.3rem var(--pad);
+  border-bottom: 1px solid #f3e7da;
+}
+[data-kind='learner'] li {
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) 110px 200px;
+}
+[data-kind='class'] li {
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) 90px 120px 130px;
+}
+li:hover {
+  background: #fdf7f0;
+}
+.name,
+.place {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.place {
+  gap: 0.45rem;
+}
+h3 {
+  font-weight: 600;
+}
+.link {
+  color: var(--forest);
+  font-weight: 600;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.15rem;
+  margin-right: -0.6rem;
+}
+.actions button {
+  height: 36px;
+  padding: 0 0.6rem;
+  border-radius: 2rem;
+  color: var(--forest);
+  font-weight: 600;
+}
+.actions button:hover {
+  background: #e9f1d6;
+}
+.actions .delete {
+  color: var(--berry);
+}
+.actions .delete:hover {
+  background: var(--lff-danger-soft);
+}
+.placeholder {
+  display: flex;
+  align-items: center;
+  height: 52px;
+  padding: 0 var(--pad);
+  border-bottom: 1px solid #f3e7da;
+}
+.placeholder i {
+  height: 0.8rem;
+  border-radius: 1rem;
+  background: #f0e2d3;
+}
+@media (max-width: 960px) {
+  li,
+  [data-kind] li {
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding-block: 0.5rem 0.25rem;
+  }
+  li > .tag,
+  .link {
+    order: 1;
+    justify-self: end;
+  }
+  .place {
+    order: 2;
+  }
+  .actions {
+    order: 3;
+  }
+  li lff-progress {
+    display: none;
+  }
+  [data-kind='subject'] .name,
+  [data-kind='teacher'] .name {
+    grid-column: 1 / -1;
+  }
+}

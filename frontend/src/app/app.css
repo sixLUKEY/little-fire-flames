@@ -1,17 +1,12 @@
 :host {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
+  display: block;
+  --header-height: clamp(80px, 7.5vw, 114px);
+  --page-max: 1080px;
+  --page-width: min(80%, var(--page-max));
 }
-
-.app-main {
-  flex: 1;
-  min-height: 0;
-  overflow: auto;
-}
-
-/* Let routed content grow with its content so .app-main can scroll; overrides per-component height: 100% */
-.app-main > * {
-  height: auto;
-  min-height: 0;
+@media (max-width: 800px) {
+  :host {
+    --header-height: 74px;
+    --page-width: 90%;
+  }
 }

@@ -2,6 +2,7 @@ import { Component, inject, OnInit, signal } from '@angular/core';
 import { FormGroup, NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
 import { ApiService } from 'src/app/api/api.service';
+import { DialogService } from 'src/app/common/dialog/dialog.service';
 import { AbstractDialog } from 'src/app/common/dialog/abstract-dialog';
 import type { ClassResponseDto } from '@api/types';
 
@@ -14,6 +15,7 @@ import type { ClassResponseDto } from '@api/types';
 export class CreateLearner extends AbstractDialog implements OnInit {
   private readonly apiService = inject(ApiService);
   private readonly formBuilder = inject(NonNullableFormBuilder);
+  private readonly dialogService = inject(DialogService);
 
   protected classes = signal<ClassResponseDto[]>([]);
   protected generatedStudentId = signal<string>('');
@@ -58,8 +60,9 @@ export class CreateLearner extends AbstractDialog implements OnInit {
     }).subscribe({
       next: (response) => {
         console.log('Learner created successfully:', response);
+        this.dialogService.notifyDataChanged();
         this.form.reset();
-        this.generateStudentId(); // Generate new ID for next creation
+        this.generateStudentId();
         this.closeDialog();
       },
       error: (error) => {

@@ -18,13 +18,8 @@ let dbInitialized = false;
 
 async function ensureDb(): Promise<void> {
   if (dbInitialized) return;
-  const { sequelize } = await import('./db');
-  await import('./db/models/learner.model');
-  await import('./db/models/class.model');
-  await import('./db/models/subjects.model');
-  await import('./db/models/teachers.model');
-  await sequelize.authenticate();
-  await sequelize.sync({ alter: true });
+  const { initializeDb } = await import('./db');
+  await initializeDb();
   dbInitialized = true;
 }
 

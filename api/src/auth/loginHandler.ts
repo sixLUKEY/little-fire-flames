@@ -20,7 +20,7 @@ export interface LoginResponse {
   email?: string;
 }
 
-/** Dummy users for dev. In production use Cognito or your user store. */
+/** Placeholder users. Replace with Cognito auth (see deploy/ANGULAR-COGNITO.md). */
 const DUMMY_USERS: Array<{ email: string; password: string; role: UserRole }> = [
   { email: 'principal@school.com', password: 'principal123', role: 'principal' },
   { email: 'teacher@school.com', password: 'teacher123', role: 'teacher' },

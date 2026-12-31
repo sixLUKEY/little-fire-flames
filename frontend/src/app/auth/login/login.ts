@@ -21,12 +21,15 @@ export class Login {
   });
 
   protected loading = signal(false);
+  protected visible = signal(false);
   protected errorMessage = signal('');
+  protected readonly ended = this.route.snapshot.queryParamMap.has('ended');
 
   protected onSubmit(): void {
+    if (this.loading() || this.form.invalid) return;
     this.errorMessage.set('');
     this.loading.set(true);
-    const returnUrl = this.route.snapshot.queryParams['returnUrl'] ?? '/';
+    const returnUrl = this.route.snapshot.queryParams['returnUrl'] ?? '/learner-centre';
     this.auth.login(this.form.getRawValue()).subscribe({
       next: () => {
         this.loading.set(false);
@@ -34,11 +37,11 @@ export class Login {
       },
       error: (err: { error?: { message?: string }; message?: string; status?: number }) => {
         this.loading.set(false);
-        const msg =
-          err?.error?.message ??
-          err?.message ??
-          (err?.status === 0 ? 'Cannot reach server. Is the API running?' : 'Sign in failed. Please try again.');
-        this.errorMessage.set(msg);
+        this.errorMessage.set(
+          err.status === 0
+            ? 'Could not connect to the school. Check your connection and try again.'
+            : err.error?.message || 'Sign in failed. Check your email and password and try again.',
+        );
       },
     });
   }

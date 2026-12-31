@@ -45,6 +45,7 @@ export class DeleteTeacher extends AbstractDialog implements OnInit {
 
     this.apiService.deleteTeacher(teacherId).subscribe({
       next: () => {
+        this.dialogService.notifyDataChanged();
         this.form.reset();
         this.closeDialog();
       },

@@ -17,13 +17,13 @@ export interface RoleGuardConfig {
  * Redirects to login when not authenticated, or to wrongRoleRedirect when authenticated but role not allowed.
  */
 export function roleGuard(config: RoleGuardConfig): CanActivateFn {
-  return () => {
+  return (_route, state) => {
     const auth = inject(AuthService);
     const router = inject(Router);
 
     if (!auth.isAuthenticated()) {
       return router.createUrlTree([config.loginRedirect ?? '/login'], {
-        queryParams: { returnUrl: router.url },
+        queryParams: { returnUrl: state.url },
       });
     }
 

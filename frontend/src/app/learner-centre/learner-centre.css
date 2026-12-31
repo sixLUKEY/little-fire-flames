@@ -1,47 +1,216 @@
-:host {
-  display: block;
-  height: 100%;
+.workspace {
+  display: grid;
+  grid-template-columns: 216px minmax(0, 1fr);
+  height: 100dvh;
 }
-
-.learner-centre {
+.rail {
   display: flex;
   flex-direction: column;
-  height: 100%;
-  min-height: 0;
+  padding: 1rem 0.75rem;
+  background: #f7e8d9;
+  border-right: 1px solid var(--lff-border);
 }
-
-.learner-centre-subnav {
-  flex-shrink: 0;
+.brand {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem;
-  padding: 0.5rem 1rem;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0 0.4rem 1.1rem;
+}
+.brand p {
+  font: 650 1.05rem/1.15 var(--display);
+}
+.brand span {
+  display: block;
+  margin-top: 0.15rem;
+  color: #655348;
+  font:
+    500 0.8rem 'Figtree Variable',
+    sans-serif;
+}
+.more {
+  display: none;
+}
+nav,
+.low {
+  display: grid;
+  gap: 0.15rem;
+}
+nav a,
+.low > * {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  min-height: 40px;
+  padding: 0 0.75rem;
+  border-radius: 0.7rem;
+  color: #5a483e;
+  font-weight: 600;
+  text-align: left;
+}
+nav a:hover,
+.low > :hover {
+  background: #f1dcc8;
+}
+nav a.active {
   background: var(--lff-surface-elevated);
-  border-bottom: 1px solid var(--lff-border);
-}
-
-.subnav-link {
-  padding: 0.5rem 0.75rem;
-  border-radius: 0.375rem;
-  font-size: 0.875rem;
-  font-weight: 500;
-  color: var(--lff-ink-muted);
-  text-decoration: none;
-  transition: background 0.15s, color 0.15s;
-}
-
-.subnav-link:hover {
-  background: var(--lff-border);
   color: var(--lff-ink);
+  box-shadow: 0 1px 3px #733b1326;
 }
-
-.subnav-link.subnav-active {
-  background: var(--lff-accent);
-  color: var(--lff-surface-elevated);
+nav .count {
+  padding: 0;
+  background: none;
+  color: inherit;
+  white-space: nowrap;
 }
-
-.learner-centre-content {
-  flex: 1;
+.low {
+  margin-top: auto;
+  padding-top: 0.6rem;
+  border-top: 1px solid #e6d0bb;
+}
+.work {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
   min-height: 0;
-  overflow: auto;
+  padding: 1rem 1.5rem 1.2rem;
+}
+.ending {
+  margin-bottom: 0.8rem;
+  padding: 0.6rem 1rem;
+  background: #ffebbf;
+  border-radius: 0.75rem;
+  font-weight: 600;
+}
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.9rem;
+}
+h1 {
+  font-size: 1.6rem;
+  white-space: nowrap;
+}
+.choice {
+  display: flex;
+  gap: 0.35rem;
+  min-width: 0;
+  padding: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.choice button {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.45rem;
+  height: 38px;
+  padding: 0 0.8rem;
+  background: var(--lff-surface-elevated);
+  border: 1px solid var(--lff-border-strong);
+  border-radius: 2rem;
+  font-weight: 600;
+}
+.choice button:hover {
+  background: #f7e8d9;
+}
+.choice [aria-pressed='true'],
+.choice [aria-pressed='true']:hover {
+  background: var(--lff-ink);
+  border-color: var(--lff-ink);
+  color: white;
+}
+.choice button:focus-visible {
+  outline-offset: 1px;
+}
+@media (max-width: 1120px) {
+  header {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.4rem;
+  }
+}
+/* A phone or small tablet: the pages move to a bar at the bottom. */
+@media (max-width: 820px) {
+  .workspace {
+    display: flex;
+    flex-direction: column;
+  }
+  .rail {
+    display: contents;
+  }
+  .brand {
+    padding: 0.5rem 0.9rem;
+  }
+  .brand img {
+    width: 34px;
+    height: auto;
+  }
+  .more {
+    display: block;
+    min-height: 44px;
+    margin-left: auto;
+    padding: 0 0.5rem;
+    font-weight: 600;
+  }
+  .low:not(.open) {
+    display: none;
+  }
+  .low {
+    margin: 0;
+    padding: 0.4rem 0.6rem;
+    background: #f7e8d9;
+    border: 0;
+  }
+  .low > * {
+    min-height: 44px;
+  }
+  .work {
+    flex: 1;
+    padding: 0.2rem 0 0;
+  }
+  .ending {
+    margin: 0 0.9rem 0.6rem;
+  }
+  header {
+    margin-bottom: 0.5rem;
+  }
+  h1 {
+    padding: 0 0.9rem;
+    font-size: 1.3rem;
+  }
+  .choice {
+    padding-inline: 0.9rem;
+  }
+  nav {
+    order: 1;
+    display: flex;
+    gap: 0;
+    padding: 0.35rem 0.3rem calc(0.35rem + env(safe-area-inset-bottom));
+    background: #f7e8d9;
+    border-top: 1px solid var(--lff-border);
+  }
+  nav a {
+    flex: auto;
+    justify-content: center;
+    min-height: 44px;
+    padding: 0 0.2rem;
+    font-size: 0.9rem;
+  }
+  nav .count {
+    display: none;
+  }
+}
+/* A very low window, such as a phone on its side, scrolls as one page. */
+@media (max-height: 480px) {
+  .workspace {
+    height: auto;
+    min-height: 100dvh;
+  }
+  nav {
+    position: sticky;
+    bottom: 0;
+  }
 }

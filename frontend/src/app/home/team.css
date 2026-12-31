@@ -1,0 +1,87 @@
+h3 {
+  font-family: var(--display);
+  font-weight: 400;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+.line {
+  position: relative;
+  margin-top: 2.2rem;
+  padding-top: 34px;
+}
+.line svg {
+  position: absolute;
+  top: 0;
+  left: -4%;
+  width: 108%;
+  height: 70px;
+  overflow: visible;
+}
+.line path {
+  fill: none;
+  stroke: var(--wood-dark);
+  stroke-width: 3;
+  vector-effect: non-scaling-stroke;
+}
+.photos {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4%;
+  position: relative;
+}
+.photos li {
+  position: relative;
+  margin-top: var(--drop);
+  padding: 12px 12px 18px;
+  background: var(--lff-surface-elevated);
+  border: 1px solid var(--lff-border);
+  border-radius: 10px;
+  box-shadow: 0 14px 30px #733b131f;
+  text-align: center;
+  transform-origin: 50% 0;
+  rotate: calc(var(--tilt) + var(--swing) * (1 - var(--p)));
+}
+.photos li::before {
+  content: '';
+  position: absolute;
+  top: -17px;
+  left: 50%;
+  width: 13px;
+  height: 36px;
+  margin-left: -6px;
+  border-radius: 4px;
+  background: var(--peg);
+  box-shadow:
+    inset 0 -12px #0000001a,
+    0 2px 4px #0003;
+}
+.photos img {
+  width: 100%;
+  aspect-ratio: 0.92;
+  object-fit: cover;
+  object-position: 50% 20%;
+  border-radius: 5px;
+}
+.photos h3 {
+  margin-top: 0.8em;
+  font-size: clamp(17px, 1.35vw, 20px);
+}
+.photos p {
+  color: var(--berry);
+}
+@media (max-width: 800px) {
+  .photos {
+    grid-template-columns: 1fr 1fr;
+    gap: 2.6rem 5%;
+  }
+  .line svg {
+    display: none;
+  }
+  .line {
+    padding-top: 18px;
+  }
+  .photos li {
+    margin-top: 0;
+    border-top: 3px solid var(--wood-dark);
+  }
+}

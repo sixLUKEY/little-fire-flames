@@ -45,6 +45,7 @@ export class DeleteSubject extends AbstractDialog implements OnInit {
 
     this.apiService.deleteSubject(subjectId).subscribe({
       next: () => {
+        this.dialogService.notifyDataChanged();
         this.form.reset();
         this.closeDialog();
       },

@@ -55,6 +55,15 @@ export const updateLearner = async (studentId: string, dto: UpdateLearnerDto): P
     learnerToUpdate.results = dto.results;
   }
   if (dto.termResults !== undefined) {
+    if (
+      dto.termResults.some(
+        (entry) =>
+          entry.status === 'published' &&
+          entry.subjects.some((subject) => subject.result == null)
+      )
+    ) {
+      throw new Error('Score every subject before publishing');
+    }
     learnerToUpdate.termResults = mergeTermResults(
       learnerToUpdate.termResults ?? [],
       dto.termResults

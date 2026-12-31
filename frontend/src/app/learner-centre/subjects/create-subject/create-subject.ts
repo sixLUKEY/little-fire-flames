@@ -1,6 +1,7 @@
 import { Component, inject } from '@angular/core';
 import { FormGroup, NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { ApiService } from 'src/app/api/api.service';
+import { DialogService } from 'src/app/common/dialog/dialog.service';
 import { AbstractDialog } from 'src/app/common/dialog/abstract-dialog';
 
 @Component({
@@ -12,6 +13,7 @@ import { AbstractDialog } from 'src/app/common/dialog/abstract-dialog';
 export class CreateSubject extends AbstractDialog {
   private readonly apiService = inject(ApiService);
   private readonly formBuilder = inject(NonNullableFormBuilder);
+  private readonly dialogService = inject(DialogService);
 
   protected form: FormGroup = this.formBuilder.group({
     name: this.formBuilder.control<string>(''),
@@ -36,6 +38,7 @@ export class CreateSubject extends AbstractDialog {
     this.apiService.createSubject({ name, description }).subscribe({
       next: (response) => {
         console.log('Subject created successfully:', response);
+        this.dialogService.notifyDataChanged();
         this.form.reset();
         this.closeDialog();
       },

@@ -1,0 +1,36 @@
+<div>
+  <h3>{{ name() }}</h3>
+  <p class="sub">{{ detail() }}</p>
+</div>
+<fieldset [disabled]="locked()" (keydown)="onKey($event)">
+  <legend class="sr-only">
+    Score for {{ label() }}
+    @if (previous() !== null) {
+      . {{ previousTerm() }} was {{ previous() }}
+    }
+  </legend>
+  @for (value of scores; track value) {
+    <label
+      [class.previous]="previous() === value"
+      [attr.title]="previous() === value ? previousTerm() + ' score' : null"
+    >
+      <input
+        type="radio"
+        [name]="group"
+        [value]="value"
+        [checked]="score() === value"
+        [attr.data-first]="score() === null && value === 0 ? '' : null"
+        (change)="scored.emit(value)"
+      />{{ value }}
+    </label>
+  }
+</fieldset>
+<textarea
+  #text
+  rows="1"
+  placeholder="Add a comment"
+  [attr.aria-label]="'Comment for ' + label()"
+  [disabled]="locked()"
+  [value]="comment()"
+  (input)="commented.emit(text.value)"
+></textarea>

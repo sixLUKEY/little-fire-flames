@@ -16,6 +16,21 @@ Open <http://localhost:4200>. The API lists registered endpoints at <http://loca
 
 Compose supplies the API's default PostgreSQL settings on port 5432. Export `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER` and `DB_PASSWORD` for a different disposable database. The API synchronizes the schema with Sequelize on startup, including column alterations. Check the selected database before starting it. Ctrl-C stops the dev servers. `docker compose stop postgres` stops the database and retains the volume.
 
+## Run the populated local demo
+
+With the dependencies installed and Docker Desktop running, use `npm run dev:demo` from the repository root. Open [staff sign-in](http://localhost:4271/login) or [Parents’ Corner](http://localhost:4271/parents-corner).
+
+| Role | Demo email | Demo password |
+| --- | --- | --- |
+| Principal | `principal@lff.test` | `DemoPrincipal!` |
+| Teacher | `teacher@lff.test` | `DemoTeacher!` |
+
+The demo contains 24 fictional learners, four classes, four teachers and six subjects. In Tiny Sparks, Ava Williams (`11000001`) has two published reports and a Term 3 draft for 2026. Kai Jacobs (`11000002`) has an editable Term 1 draft. Noah Daniels (`11000006`) has no reports. Parents can look up published reports by student ID without signing in.
+
+The website menu shows staff a single button into Teachers’ Corner, which has its own side menu with Results, the way back to the website and Sign out. A sign-in ends after the time that the API names, one hour in the demo. Teachers’ Corner waits until typed scores are saved and open forms are closed.
+
+The demo API listens on loopback port 3271. It connects exclusively to the Compose `demo-db` service on port 55432 and populates an empty database once. Edits persist in the separate `demo_data` volume. Ctrl-C stops both dev servers. Run `docker compose stop demo-db` to stop the demo database and retain the data. The regular `npm run dev` workflow is independent.
+
 ## Verify a change
 
 | Command from the root                     | What it checks                                                                                                                                         |
@@ -32,8 +47,9 @@ Compose supplies the API's default PostgreSQL settings on port 5432. Export `DB_
 
 | Change                    | Start here                                                                                                                                                                                                                                                                                                       |
 | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Page or role navigation   | [Angular routes](frontend/src/app/app.routes.ts), [learner centre](frontend/src/app/learner-centre), [Parents Corner](frontend/src/app/parents-corner)                                                                                                                                                           |
+| Page or role navigation   | [Angular routes](frontend/src/app/app.routes.ts), [learner centre](frontend/src/app/learner-centre), [Parents Corner](frontend/src/app/parents-corner), [sign-in](frontend/src/app/auth/auth.service.ts)                                                                                                                                                           |
 | Learner fields or results | [Frontend API client](frontend/src/app/api/api.service.ts) → [route definitions and handlers](api/src/routes/learners) → [repository](api/src/routes/learners/repository.ts) → [Sequelize model](api/src/db/models/learner.model.ts). The frontend imports DTOs through [shared types](api/src/types/shared.ts). |
+| Parent report or its PDF  | [What a report contains](frontend/src/app/parents-corner/report.ts), used by the [screen](frontend/src/app/parents-corner/report-sheet.html) and the [PDF](frontend/src/app/parents-corner/report-pdf.ts) |
 | HTTP startup or hosting   | [Local Express](api/src/server.ts) and [Lambda entry](api/src/index.ts) use the same [route definitions](api/src/routes/routes.ts). See [deployment notes](deploy/README.md) together with the release questions below.                                                                                          |
 
 ## Project status · 20 November 2026

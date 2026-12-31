@@ -1,252 +1,155 @@
-import { Component, inject, OnInit, signal, computed } from '@angular/core';
 import {
-  FormGroup,
-  NonNullableFormBuilder,
-  ReactiveFormsModule,
-  FormArray,
-  FormControl,
-  Validators,
-} from '@angular/forms';
-import { CommonModule } from '@angular/common';
-import { ApiService } from '../../api/api.service';
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  ElementRef,
+  inject,
+  linkedSignal,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute } from '@angular/router';
+import { REPORT_LABELS, SchoolRecords, type ReportStatus } from '../school-records';
+import { MarkRow } from './mark-row';
+import { ReportDrafts } from './report-drafts';
 import { getTermLabel, getYearsAvailable } from './term-periods';
-import type {
-  ClassResponseDto,
-  LearnerResponseDto,
-  SubjectResponseDto,
-  SubjectResults,
-  TermResultEntry,
-} from '@api/types';
+import type { LearnerResponseDto } from '@api/types';
 
 @Component({
   selector: 'app-results',
-  imports: [ReactiveFormsModule, CommonModule],
+  imports: [MarkRow],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './results.html',
   styleUrl: './results.css',
 })
-export class Results implements OnInit {
-  private readonly apiService = inject(ApiService);
-  private readonly formBuilder = inject(NonNullableFormBuilder);
+export class Results {
+  protected readonly records = inject(SchoolRecords);
+  protected readonly drafts = inject(ReportDrafts);
+  private readonly query = toSignal(inject(ActivatedRoute).queryParamMap);
+  private readonly sheet = viewChild<ElementRef<HTMLElement>>('sheet');
 
-  protected classes = signal<ClassResponseDto[]>([]);
-  protected selectedClass = signal<ClassResponseDto | null>(null);
-  protected learners = signal<LearnerResponseDto[]>([]);
-  protected selectedLearner = signal<LearnerResponseDto | null>(null);
-  protected classSubjects = signal<SubjectResponseDto[]>([]);
-  protected loading = signal<boolean>(false);
-  protected currentYear = new Date().getFullYear();
-  protected yearsAvailable = getYearsAvailable();
-  protected getTermLabel = getTermLabel;
+  protected readonly labels = REPORT_LABELS;
+  protected readonly terms = [1, 2, 3, 4];
+  private readonly years = [...getYearsAvailable(), new Date().getFullYear()];
+  protected readonly firstYear = Math.min(...this.years);
+  protected readonly lastYear = Math.max(...this.years);
+  protected readonly termLabel = computed(() =>
+    getTermLabel(this.records.term(), this.records.year()),
+  );
 
-  /** Signals for selected term/year so computed() reacts when they change. */
-  protected selectedTerm = signal<number>(1);
-  protected selectedYear = signal<number>(this.currentYear);
+  protected readonly by = signal<'child' | 'subject'>('child');
+  protected readonly filter = signal<ReportStatus | ''>('');
+  protected readonly folded = signal<ReadonlySet<string>>(new Set());
+  private readonly studentId = linkedSignal(() => this.query()?.get('learner') ?? '');
+  private readonly subjectId = signal('');
+  /** On a phone the list and the sheet take turns. */
+  protected readonly open = linkedSignal(() => !!this.query()?.get('learner'));
 
-  protected form: FormGroup = this.formBuilder.group({
-    classId: this.formBuilder.control<string>(''),
-    studentId: this.formBuilder.control<string>(''),
-    term: this.formBuilder.control<number>(1),
-    year: this.formBuilder.control<number>(this.currentYear),
-    results: this.formBuilder.array<FormGroup>([]),
+  protected readonly tally = computed(() => {
+    const all = this.records.reportLearners();
+    const count = (status: ReportStatus) =>
+      all.filter((l) => this.records.statusOf(l) === status).length;
+    return [
+      { key: '' as const, label: 'All', count: all.length },
+      { key: 'none' as const, label: 'To do', count: count('none') },
+      { key: 'draft' as const, label: 'Draft', count: count('draft') },
+      { key: 'published' as const, label: 'Done', count: count('published') },
+    ];
+  });
+  protected readonly groups = computed(() =>
+    this.records
+      .shownClasses()
+      .map((cls) => ({
+        cls,
+        learners: this.records
+          .learnersOf(cls)
+          .filter((l) => !this.filter() || this.records.statusOf(l) === this.filter()),
+      }))
+      .filter((group) => group.learners.length),
+  );
+  protected readonly learner = computed(() => {
+    const all = this.records.reportLearners();
+    return all.find((l) => l.studentId === this.studentId()) ?? all.at(0);
+  });
+  protected readonly learnerClass = computed(() => {
+    const learner = this.learner();
+    return learner && this.records.classOf(learner);
+  });
+  protected readonly learnerSubjects = computed(() => {
+    const cls = this.learnerClass();
+    return cls ? this.records.subjectsOf(cls) : [];
   });
 
-  /** Match term/year regardless of stored type (number vs string from API/form). */
-  private sameTermYear(e: { term: number; year: number }, term: number, year: number): boolean {
-    return Number(e.term) === Number(term) && Number(e.year) === Number(year);
-  }
-
-  protected selectedTermEntry = computed(() => {
-    const learner = this.selectedLearner();
-    const term = Number(this.selectedTerm());
-    const year = Number(this.selectedYear());
-    if (!learner?.termResults?.length) return null;
-    return learner.termResults.find((e) => this.sameTermYear(e, term, year)) ?? null;
+  protected readonly subjects = computed(() => {
+    const classes = this.records.shownClasses();
+    return this.records
+      .subjects()
+      .map((subject) => {
+        const learners = classes
+          .filter((c) => this.records.subjectsOf(c).includes(subject))
+          .flatMap((c) => this.records.learnersOf(c));
+        const scored = learners.filter((l) => this.drafts.mark(l, subject.name).result != null);
+        return { ...subject, learners, scored: scored.length };
+      })
+      .filter((subject) => subject.learners.length);
+  });
+  protected readonly subject = computed(() => {
+    const all = this.subjects();
+    return all.find((s) => s.subjectId === this.subjectId()) ?? all.at(0);
   });
 
-  protected isPublished = computed(() => this.selectedTermEntry()?.status === 'published');
-
-  ngOnInit() {
-    this.loadClasses();
+  /** Another child, subject or term gets new fields, so no focus or size carries over. */
+  protected sheetKey(row: string): string {
+    const sheet = this.by() === 'child' ? this.learner()?.studentId : this.subject()?.subjectId;
+    return [sheet, this.records.year(), this.records.term(), row].join('/');
+  }
+  protected scoredOf(learner: LearnerResponseDto): string {
+    const cls = this.records.classOf(learner);
+    const total = cls ? this.records.subjectsOf(cls).length : 0;
+    return `${total - this.drafts.missing(learner).length}/${total}`;
+  }
+  /** Last term's score, to compare with. */
+  protected previous(learner: LearnerResponseDto, subject: string): number | null {
+    const entry = this.records.entryOf(learner, this.records.term() - 1);
+    return entry?.subjects.find((s) => s.name === subject)?.result ?? null;
+  }
+  protected missingText(learner: LearnerResponseDto): string {
+    const missing = this.drafts.missing(learner);
+    if (!missing.length) return 'Every subject is scored.';
+    return `Still to score: ${missing.length > 2 ? missing.length + ' subjects' : missing.join(' and ')}.`;
   }
 
-  protected loadClasses() {
-    this.loading.set(true);
-    this.apiService.getClasses().subscribe({
-      next: (response) => {
-        this.classes.set(response.data);
-        this.loading.set(false);
-      },
-      error: () => this.loading.set(false),
+  protected fold(classId: string): void {
+    this.folded.update((old) => {
+      const next = new Set(old);
+      if (!next.delete(classId)) next.add(classId);
+      return next;
     });
   }
-
-  protected onClassSelected() {
-    const classId = this.form.controls['classId'].value;
-    if (!classId) {
-      this.selectedClass.set(null);
-      this.learners.set([]);
-      this.selectedLearner.set(null);
-      this.classSubjects.set([]);
-      this.clearResultsForm();
-      this.form.controls['studentId'].setValue('');
+  protected pickLearner(id: string): void {
+    this.studentId.set(id);
+    this.show();
+  }
+  protected pickSubject(id: string): void {
+    this.subjectId.set(id);
+    this.show();
+  }
+  protected next(): void {
+    if (this.by() === 'subject') {
+      const all = this.subjects();
+      const at = all.findIndex((s) => s.subjectId === this.subject()?.subjectId);
+      this.pickSubject(all[(at + 1) % all.length].subjectId);
       return;
     }
-    this.selectedClass.set(this.classes().find((c) => c.classId === classId) ?? null);
-    this.selectedLearner.set(null);
-    this.form.controls['studentId'].setValue('');
-    this.clearResultsForm();
-    this.loadLearnersForClass(classId);
-    this.loadSubjects();
+    const all = this.groups().flatMap((g) => g.learners);
+    if (!all.length) return;
+    const at = all.findIndex((l) => l.studentId === this.learner()?.studentId);
+    this.pickLearner(all[(at + 1) % all.length].studentId);
   }
-
-  protected loadLearnersForClass(classId: string) {
-    this.loading.set(true);
-    this.apiService.getLearners().subscribe({
-      next: (response) => {
-        this.learners.set(response.data.filter((l) => l.classId === classId));
-        this.loading.set(false);
-      },
-      error: () => this.loading.set(false),
-    });
-  }
-
-  protected loadSubjects() {
-    const selected = this.selectedClass();
-    const subjectIds = selected?.subjectIds;
-    this.apiService.getSubjects().subscribe({
-      next: (response) => {
-        const subjects =
-          subjectIds?.length
-            ? response.data.filter((s) => subjectIds.includes(s.subjectId))
-            : response.data;
-        this.classSubjects.set(subjects);
-        this.syncResultsFormToTerm();
-      },
-      error: () => {},
-    });
-  }
-
-  protected onLearnerSelected() {
-    const studentId = this.form.controls['studentId'].value;
-    if (!studentId) {
-      this.selectedLearner.set(null);
-      this.clearResultsForm();
-      return;
-    }
-    const learner = this.learners().find((l) => l.studentId === studentId) ?? null;
-    this.selectedLearner.set(learner);
-    this.syncResultsFormToTerm();
-  }
-
-  protected onTermOrYearChange() {
-    const term = Number(this.form.controls['term'].value);
-    const year = Number(this.form.controls['year'].value);
-    this.selectedTerm.set(term);
-    this.selectedYear.set(year);
-    this.form.patchValue({ term, year });
-    this.syncResultsFormToTerm();
-  }
-
-  protected syncResultsFormToTerm() {
-    const learner = this.selectedLearner();
-    const term = Number(this.selectedTerm());
-    const year = Number(this.selectedYear());
-    const entry = learner?.termResults?.find((e) => this.sameTermYear(e, term, year));
-    const subjects = this.classSubjects();
-    this.initializeResultsForm(entry?.subjects ?? [], subjects);
-  }
-
-  protected initializeResultsForm(
-    existingResults: SubjectResults[] = [],
-    subjects?: SubjectResponseDto[]
-  ) {
-    const subs = subjects ?? this.classSubjects();
-    const resultsArray = this.form.get('results') as FormArray;
-    resultsArray.clear();
-    subs.forEach((subject) => {
-      const existing = existingResults.find((r) => r.name === subject.name);
-      const resultGroup = this.formBuilder.group({
-        subjectId: this.formBuilder.control<string>(subject.subjectId),
-        name: this.formBuilder.control<string>(subject.name),
-        result: this.formBuilder.control<number>(existing?.result ?? 0, [
-          Validators.min(0),
-          Validators.max(7),
-        ]),
-        feedback: this.formBuilder.control<string>(existing?.feedback ?? ''),
-      });
-      resultsArray.push(resultGroup);
-    });
-  }
-
-  protected clearResultsForm() {
-    (this.form.get('results') as FormArray).clear();
-  }
-
-  protected get resultsArray(): FormArray {
-    return this.form.get('results') as FormArray;
-  }
-
-  protected getResultGroup(index: number): FormGroup {
-    return this.resultsArray.at(index) as FormGroup;
-  }
-
-  protected getResultControl(index: number): FormControl<number> {
-    return this.getResultGroup(index).controls['result'] as FormControl<number>;
-  }
-
-  protected getFeedbackControl(index: number): FormControl<string> {
-    return this.getResultGroup(index).controls['feedback'] as FormControl<string>;
-  }
-
-  protected saveAsDraft() {
-    this.saveTermResults('draft');
-  }
-
-  protected publish() {
-    this.saveTermResults('published');
-  }
-
-  private saveTermResults(status: 'draft' | 'published') {
-    const learner = this.selectedLearner();
-    if (!learner || this.form.invalid) return;
-
-    const term = Number(this.form.controls['term'].value);
-    const year = Number(this.form.controls['year'].value);
-    const existing = learner.termResults ?? [];
-    const entry = existing.find((e) => this.sameTermYear(e, term, year));
-    if (entry?.status === 'published') {
-      return;
-    }
-
-    const formResults = this.resultsArray.value as Array<{
-      subjectId: string;
-      name: string;
-      result: number;
-      feedback: string;
-    }>;
-    const subjects: SubjectResults[] = formResults.map((r) => ({
-      name: r.name,
-      result: Number(r.result) ?? 0,
-      feedback: r.feedback ?? '',
-    }));
-
-    const newEntry: TermResultEntry = { term, year, status, subjects };
-    const merged: TermResultEntry[] = existing.filter(
-      (e) => !this.sameTermYear(e, term, year)
-    );
-    merged.push(newEntry);
-    merged.sort((a, b) => Number(a.year) - Number(b.year) || Number(a.term) - Number(b.term));
-
-    this.apiService.updateLearner(learner.studentId, { termResults: merged }).subscribe({
-      next: () => {
-        const updatedLearner: LearnerResponseDto = { ...learner, termResults: merged };
-        this.selectedLearner.set(updatedLearner);
-        this.learners.update((list) =>
-          list.map((l) => (l.studentId === learner.studentId ? updatedLearner : l))
-        );
-        this.syncResultsFormToTerm();
-      },
-      error: (err) => console.error('Failed to save results', err),
-    });
+  private show(): void {
+    this.open.set(true);
+    this.drafts.message.set('');
+    this.sheet()?.nativeElement.scrollTo?.(0, 0);
   }
 }

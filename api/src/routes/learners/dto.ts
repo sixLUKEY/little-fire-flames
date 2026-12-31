@@ -4,7 +4,8 @@
 
 export interface SubjectResults {
   name: string;
-  result: number;
+  /** Null while the subject has not been scored. */
+  result: number | null;
   feedback: string;
 }
 

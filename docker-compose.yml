@@ -17,5 +17,23 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql/data
 
+  demo-db:
+    profiles: [demo]
+    image: postgres:16
+    ports:
+      - '127.0.0.1:55432:5432'
+    environment:
+      POSTGRES_DB: lff_demo
+      POSTGRES_USER: lff_demo
+      POSTGRES_PASSWORD: demo_local_only
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U lff_demo -d lff_demo']
+      interval: 2s
+      timeout: 3s
+      retries: 15
+    volumes:
+      - demo_data:/var/lib/postgresql/data
+
 volumes:
   postgres_data:
+  demo_data:

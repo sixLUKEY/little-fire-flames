@@ -1,0 +1,68 @@
+<article>
+  <div class="letterhead">
+    <img src="art/flame.webp" alt="" width="52" height="46" />
+    <p class="school">Little Fire Flames <span>Pre-Primary School</span></p>
+    @if (report(); as r) {
+      <p class="term">
+        <b>{{ r.title }}</b> {{ r.dates }}
+      </p>
+    }
+  </div>
+  <h1 #heading tabindex="-1">{{ child() }}</h1>
+  <p class="quiet">Student ID {{ studentId() }}</p>
+  @if (report(); as r) {
+    @if (r.average !== null) {
+      <p class="key quiet">
+        <span>Scores go up to {{ highest }}</span>
+        @if (r.earlier) {
+          <span><i class="dot"></i>Score in {{ r.earlier }}</span>
+        }
+      </p>
+    }
+    @for (subject of r.subjects; track $index) {
+      <section>
+        <h2>{{ subject.name }}</h2>
+        @if (subject.score !== null) {
+          <div class="score">
+            <span class="steps" aria-hidden="true">
+              @for (step of steps; track step) {
+                <i
+                  [class.full]="step <= subject.score"
+                  [class.before]="step === subject.before"
+                ></i>
+              }
+            </span>
+            <span>
+              <b>{{ subject.score }}</b> out of {{ highest }}
+              @if (r.earlier && subject.before !== null) {
+                <span class="sr-only">, {{ r.earlier }} was {{ subject.before }}</span>
+              }
+            </span>
+          </div>
+        } @else {
+          <p class="quiet">Not scored this term</p>
+        }
+        @if (subject.comment) {
+          <p class="comment">{{ subject.comment }}</p>
+        }
+      </section>
+    } @empty {
+      <p class="message">No subject results for this term.</p>
+    }
+    @if (r.average !== null) {
+      <div class="average">
+        <p>
+          Average <span class="quiet">{{ r.averageOf }}</span>
+        </p>
+        <b>{{ r.average }} out of {{ highest }}</b>
+      </div>
+    }
+  } @else {
+    <p class="message">
+      No published results yet. Check back when the school has published a term report.
+    </p>
+  }
+  <p class="foot quiet">
+    Questions about this report? <a routerLink="/" fragment="contact">Contact the school</a>
+  </p>
+</article>

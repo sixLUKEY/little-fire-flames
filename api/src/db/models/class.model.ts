@@ -1,5 +1,4 @@
-import { DataTypes, Model } from 'sequelize';
-import { sequelize } from '..';
+import { DataTypes, Model, Sequelize } from 'sequelize';
 
 export class Class extends Model {
   declare classId: string;
@@ -8,27 +7,29 @@ export class Class extends Model {
   declare subjectIds: string[];
 }
 
-Class.init(
-  {
-    classId: {
-      type: DataTypes.STRING,
-      allowNull: false,
-      primaryKey: true,
+export function initClassModel(sequelize: Sequelize) {
+  Class.init(
+    {
+      classId: {
+        type: DataTypes.STRING,
+        allowNull: false,
+        primaryKey: true,
+      },
+      name: {
+        type: DataTypes.STRING,
+        allowNull: false,
+        unique: true,
+      },
+      teacherId: {
+        type: DataTypes.STRING,
+        allowNull: false,
+      },
+      subjectIds: {
+        type: DataTypes.JSONB,
+        allowNull: true,
+        defaultValue: () => [],
+      },
     },
-    name: {
-      type: DataTypes.STRING,
-      allowNull: false,
-      unique: true,
-    },
-    teacherId: {
-      type: DataTypes.STRING,
-      allowNull: false,
-    },
-    subjectIds: {
-      type: DataTypes.JSONB,
-      allowNull: true,
-      defaultValue: () => [],
-    },
-  },
-  { sequelize, tableName: 'classes' }
-);
+    { sequelize, tableName: 'classes' }
+  );
+}

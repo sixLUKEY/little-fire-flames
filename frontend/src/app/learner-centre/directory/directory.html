@@ -1,0 +1,197 @@
+<section class="panel" [attr.aria-label]="title()">
+  <div class="tools">
+    <div class="line">
+      <input
+        #search
+        class="search"
+        type="search"
+        placeholder="Search name or ID"
+        [attr.aria-label]="'Search ' + title().toLowerCase()"
+        [value]="view().query()"
+        (input)="view().query.set(search.value)"
+      />
+      <button class="dialog-btn-primary end" type="button" (click)="add.emit()">
+        <span aria-hidden="true">+</span> Add {{ singular() }}
+      </button>
+    </div>
+    @if (status() === 'ready' && rows().length) {
+      <div class="line strip">
+        <div class="chips" role="group" aria-label="Filter">
+          @for (choice of choices(); track choice.key) {
+            <button
+              type="button"
+              [attr.aria-pressed]="view().filter() === choice.key"
+              (click)="view().filter.set(view().filter() === choice.key ? '' : choice.key)"
+            >
+              {{ choice.label }}<b>{{ choice.count }}</b>
+            </button>
+          }
+        </div>
+        @if (note()) {
+          <span class="sub">{{ note() }}</span>
+        }
+        <div class="line end">
+          <span class="sub" aria-hidden="true">Group by</span>
+          <div class="seg" role="group" aria-label="Group by">
+            @for (grouping of groupings(); track grouping.key) {
+              <button
+                type="button"
+                [attr.aria-pressed]="view().group() === grouping.key"
+                (click)="view().group.set(grouping.key)"
+              >
+                {{ grouping.label }}
+              </button>
+            }
+            <button
+              type="button"
+              [attr.aria-pressed]="!view().group()"
+              (click)="view().group.set('')"
+            >
+              Nothing
+            </button>
+          </div>
+        </div>
+      </div>
+    }
+  </div>
+  <div
+    class="scroll"
+    tabindex="0"
+    role="region"
+    [attr.aria-label]="title() + ' list'"
+    [attr.data-kind]="singular()"
+  >
+    @switch (status()) {
+      @case ('loading') {
+        <p class="sr-only" role="status">Loading {{ title().toLowerCase() }}…</p>
+        @for (width of placeholders; track $index) {
+          <div class="placeholder"><i [style.width.%]="width"></i></div>
+        }
+      }
+      @case ('error') {
+        <div class="message" role="alert">
+          <p>Couldn’t load {{ title().toLowerCase() }}.</p>
+          <button type="button" class="dialog-btn-secondary" (click)="retry.emit()">
+            Try again
+          </button>
+        </div>
+      }
+      @case ('ready') {
+        <p class="sr-only" role="status">
+          {{ matches().length }} {{ matches().length === 1 ? singular() : title().toLowerCase() }}
+        </p>
+        @for (section of sections(); track section.name) {
+          @let folded = !!section.name && view().folded().has(foldKey(section.name));
+          @if (section.name) {
+            <button
+              type="button"
+              class="group"
+              [attr.aria-expanded]="!folded"
+              (click)="fold(section.name)"
+            >
+              @if (colours()[section.name]; as colour) {
+                <span class="dot" [style.background]="colour"></span>
+              }
+              {{ section.name }} <span class="count">{{ section.rows.length }}</span>
+              @if (section.reports.length && view().group() !== 'report') {
+                <lff-progress class="end" [reports]="section.reports" />
+              }
+            </button>
+          }
+          @if (!folded) {
+            <ul>
+              @for (row of section.rows; track row.id) {
+                <li>
+                  <div class="name">
+                    @if (row.colour) {
+                      <span class="dot" [style.background]="row.colour"></span>
+                    }
+                    <div>
+                      <h3>{{ row.name }}</h3>
+                      <p class="sub">{{ row.detail || row.id }}</p>
+                    </div>
+                  </div>
+                  <div class="place">
+                    @for (colour of row.placeColours; track $index) {
+                      <span class="dot" [style.background]="colour"></span>
+                    }
+                    <span [class.tag]="row.warn" [class.warn]="row.warn">{{ row.place }}</span>
+                  </div>
+                  @if (row.report; as report) {
+                    <span class="tag {{ report }}">{{ labels[report] }}</span>
+                  }
+                  @if (row.reports; as reports) {
+                    <button
+                      type="button"
+                      class="link"
+                      [attr.aria-label]="row.link + ' in ' + row.name"
+                      (click)="open.emit(row.id)"
+                    >
+                      {{ row.link }}
+                    </button>
+                    <lff-progress [reports]="reports" />
+                  }
+                  <div class="actions">
+                    @if (row.link && !row.reports) {
+                      <button
+                        type="button"
+                        [attr.aria-label]="row.link + ' of ' + row.name"
+                        (click)="open.emit(row.id)"
+                      >
+                        {{ row.link }}
+                      </button>
+                    }
+                    <button
+                      type="button"
+                      [attr.aria-label]="'Edit ' + row.name"
+                      (click)="edit.emit(row.id)"
+                    >
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      class="delete"
+                      [attr.aria-label]="'Delete ' + row.name"
+                      (click)="remove.emit(row.id)"
+                    >
+                      Delete
+                    </button>
+                  </div>
+                </li>
+              }
+            </ul>
+          }
+        }
+        @if (!matches().length) {
+          <div class="message">
+            @if (rows().length) {
+              <p>No {{ title().toLowerCase() }} match{{ within() ? ' in ' + within() : '' }}.</p>
+            } @else if (within()) {
+              <p>No {{ title().toLowerCase() }} in {{ within() }}.</p>
+            } @else {
+              <p>
+                No {{ title().toLowerCase() }} yet. Add your first {{ singular() }} to get started.
+              </p>
+            }
+            <div class="line">
+              @if (view().query() || view().filter()) {
+                <button
+                  type="button"
+                  class="dialog-btn-secondary"
+                  (click)="clear(); search.focus()"
+                >
+                  Clear search and filter
+                </button>
+              }
+              @if (within()) {
+                <button type="button" class="dialog-btn-secondary" (click)="showAll.emit()">
+                  Show all classes
+                </button>
+              }
+            </div>
+          </div>
+        }
+      }
+    }
+  </div>
+</section>

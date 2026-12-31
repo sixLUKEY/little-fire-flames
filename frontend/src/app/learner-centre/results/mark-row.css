@@ -1,0 +1,116 @@
+:host {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 264px minmax(0, 1.35fr);
+  align-items: center;
+  gap: 0.4rem 1rem;
+  min-height: 60px;
+  padding: 0.55rem var(--pad);
+  border-bottom: 1px solid #f3e7da;
+}
+h3 {
+  font-weight: 600;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+fieldset {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  min-width: 0;
+}
+label {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 36px;
+  margin-left: -1px;
+  background: white;
+  border: 1px solid var(--lff-border-strong);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+label:first-of-type {
+  margin-left: 0;
+  border-radius: 0.6rem 0 0 0.6rem;
+}
+label:last-of-type {
+  border-radius: 0 0.6rem 0.6rem 0;
+}
+label:hover {
+  background: #e9f1d6;
+}
+input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+label:has(:checked) {
+  z-index: 1;
+  background: var(--leaf);
+  border-color: var(--leaf);
+  color: white;
+}
+label:has(:focus-visible) {
+  z-index: 2;
+  outline: 3px solid #226899;
+  outline-offset: 1px;
+}
+.previous::after {
+  content: '';
+  position: absolute;
+  bottom: 4px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--berry);
+}
+.previous:has(:checked)::after {
+  background: white;
+}
+fieldset:disabled label {
+  background: #faf4ed;
+  color: #a08d7f;
+  cursor: default;
+}
+fieldset:disabled label:has(:checked) {
+  background: #6f7f47;
+  border-color: #6f7f47;
+  color: white;
+}
+textarea {
+  display: block;
+  width: 100%;
+  min-height: 38px;
+  max-height: 9rem;
+  padding: 0.45rem 0.7rem;
+  background: white;
+  border: 1px solid var(--lff-border-strong);
+  border-radius: 0.6rem;
+  line-height: 1.35;
+  resize: vertical;
+  field-sizing: content;
+}
+textarea:disabled {
+  background: #faf4ed;
+  border-color: var(--lff-border);
+}
+@media (max-width: 1120px) {
+  :host {
+    grid-template-columns: minmax(0, 1fr) 264px;
+  }
+  textarea {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 1000px) {
+  :host {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 640px) {
+  label {
+    height: 42px;
+  }
+}

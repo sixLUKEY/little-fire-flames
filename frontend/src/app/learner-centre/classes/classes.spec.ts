@@ -1,23 +1,10 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
-
+import { openTab } from '../school-records.testing';
 import { Classes } from './classes';
 
 describe('Classes', () => {
-  let component: Classes;
-  let fixture: ComponentFixture<Classes>;
-
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [Classes]
-    })
-    .compileComponents();
-
-    fixture = TestBed.createComponent(Classes);
-    component = fixture.componentInstance;
-    await fixture.whenStable();
-  });
-
-  it('should create', () => {
-    expect(component).toBeTruthy();
+  it('counts the learners and marks a class whose teacher is missing', () => {
+    const { root } = openTab(Classes);
+    expect(root.querySelector('.link')!.textContent!.trim()).toBe('2 learners');
+    expect(root.querySelector('.warn')!.textContent).toBe('No teacher');
   });
 });

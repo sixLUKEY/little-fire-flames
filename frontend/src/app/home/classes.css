@@ -1,0 +1,147 @@
+h3 {
+  font-family: var(--display);
+  font-weight: 400;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+p {
+  text-wrap: pretty;
+}
+.towers {
+  --w: 86px;
+  --step: calc(var(--w) * 0.83);
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0 3.5%;
+  margin-top: 0.5rem;
+  position: relative;
+  text-align: center;
+}
+.towers article {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  --rise: clamp(0, var(--p) * 1.4 - var(--late), 1);
+}
+.tower {
+  position: relative;
+  height: calc(var(--w) * 0.98 + var(--step) * 3 + 124px);
+  margin-bottom: 58px;
+}
+.block {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: var(--w);
+  margin-left: calc(var(--w) * -0.5);
+  translate: 0 calc(-1 * min(var(--i), var(--rise) * var(--more)) * var(--step));
+}
+.block b {
+  position: absolute;
+  left: 0;
+  width: 84.5%;
+  top: 15.5%;
+  bottom: 0;
+  display: grid;
+  place-items: center;
+  font: 400 calc(var(--w) * 0.5)/1 var(--display);
+  color: #fff6e2;
+}
+.block:not(.top) b {
+  opacity: clamp(0, (var(--rise) * var(--more) - var(--i)) * 5 - 3.75, 1);
+}
+.tower .fire {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--w) * 0.885);
+  width: var(--size);
+  translate: -47% calc(-1 * var(--rise) * var(--more) * var(--step));
+}
+.shelf {
+  position: absolute;
+  left: -3%;
+  right: -3%;
+  top: calc(var(--w) * 0.98 + var(--step) * 3 + 122px);
+  height: 27px;
+  background: url('/art/board-frame.webp') 50% 0/112% auto no-repeat;
+  border-radius: 5px 5px 9px 9px;
+  filter: drop-shadow(0 9px 8px #733b1333);
+}
+.age {
+  display: inline-block;
+  white-space: nowrap;
+  font: clamp(16px, 1.6vw, 23px)/1.2 var(--display);
+}
+.towers .stroke {
+  height: 11px;
+  width: 100%;
+  max-width: 200px;
+  margin-inline: auto;
+}
+.towers h3 {
+  margin-top: 0.5em;
+  color: #984316;
+}
+.towers p {
+  margin-top: 0.3em;
+  font-size: 0.95em;
+}
+@media (max-width: 1000px) {
+  .towers {
+    --w: 84px;
+  }
+}
+/* On a phone the blocks lie in a row, so every class takes the same height. */
+@media (max-width: 800px) {
+  .towers {
+    --w: 62px;
+    --step: calc(var(--w) * 0.885);
+    grid-template-columns: 1fr;
+    gap: 2.6rem;
+    margin-top: 2.2rem;
+    text-align: left;
+  }
+  .shelf,
+  .towers .stroke {
+    display: none;
+  }
+  .towers article {
+    /* Finished when the row reaches the middle of the screen */
+    --rise: clamp(0, var(--p) * 1.6, 1);
+    gap: 0.8rem;
+  }
+  .tower {
+    height: 127px;
+    margin-bottom: 0;
+    border-bottom: 9px solid var(--wood);
+    border-radius: 0 0 5px 5px;
+  }
+  .block {
+    left: 10px;
+    margin-left: 0;
+    translate: calc(min(var(--i), var(--rise) * var(--more)) * var(--step)) 0;
+  }
+  .tower .fire {
+    left: calc(10px + var(--w) * 0.45);
+    width: calc(34px + var(--size) * 0.2);
+    translate: calc(-50% + var(--rise) * var(--more) * var(--step)) 0;
+  }
+  .towers article > div:last-child {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    column-gap: 1rem;
+  }
+  .towers h3 {
+    margin: 0;
+  }
+  .age {
+    order: 1;
+    color: var(--lff-ink-muted);
+    font-size: 17px;
+  }
+  .towers p {
+    order: 2;
+    flex-basis: 100%;
+  }
+}

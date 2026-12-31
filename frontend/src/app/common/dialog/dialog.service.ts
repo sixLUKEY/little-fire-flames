@@ -8,6 +8,7 @@ import {
   Injectable,
   Type
 } from '@angular/core';
+import { Subject } from 'rxjs';
 import { AbstractDialog } from './abstract-dialog';
 import { DialogType } from 'src/app/learner-centre/learners/types';
 import { CreateLearner } from 'src/app/learner-centre/learners/create-learner/create-learner';
@@ -49,6 +50,13 @@ export class DialogService {
   private readonly document = inject(DOCUMENT);
   private readonly appRef = inject(ApplicationRef);
   private readonly environmentInjector = inject(EnvironmentInjector);
+
+  private readonly _dataChanged = new Subject<void>();
+  readonly dataChanged$ = this._dataChanged.asObservable();
+
+  notifyDataChanged(): void {
+    this._dataChanged.next();
+  }
 
   show(dialogType: DialogType, initialEntityId?: string): ComponentRef<any> | null {
     this.close();

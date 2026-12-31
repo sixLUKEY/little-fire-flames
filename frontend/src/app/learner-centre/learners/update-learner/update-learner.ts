@@ -63,6 +63,7 @@ export class UpdateLearner extends AbstractDialog implements OnInit {
       })
       .subscribe({
         next: () => {
+          this.dialogService.notifyDataChanged();
           this.form.reset();
           this.closeDialog();
         },

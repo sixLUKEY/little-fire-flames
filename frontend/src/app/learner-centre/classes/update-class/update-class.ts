@@ -95,6 +95,7 @@ export class UpdateClass extends AbstractDialog implements OnInit {
       })
       .subscribe({
         next: () => {
+          this.dialogService.notifyDataChanged();
           this.form.reset();
           this.closeDialog();
         },

@@ -2,7 +2,7 @@
 # API: API Gateway (REST) + Lambda + Cognito. Frontend (S3/CloudFront) is managed separately.
 AWSTemplateFormatVersion: '2010-09-09'
 Transform: AWS::Serverless-2016-10-31
-Description: Little Fire Flames – REST API (API Gateway + Lambda), Cognito, DB via parameters. Frontend is not managed by this stack.
+Description: Little Fire Flames – REST API (API Gateway + Lambda), Cognito, DB credentials via Secrets Manager. Frontend is not managed by this stack.
 
 Parameters:
   # Lambda code (upload api zip to S3 first)
@@ -14,34 +14,16 @@ Parameters:
     Default: api.zip
     Description: S3 key of the API deployment zip (e.g. api.zip)
 
-  # Database (existing RDS or external Postgres)
-  DBHost:
+  # Database credentials stored securely in Secrets Manager
+  DBSecretArn:
     Type: String
-    Description: Database host (e.g. RDS endpoint)
-  DBUser:
-    Type: String
-    Description: Database username
-  DBPassword:
-    Type: String
-    NoEcho: true
-    Description: Database password
-  DBName:
-    Type: String
-    Default: myapp
-    Description: Database name
-  DBPort:
-    Type: String
-    Default: '5432'
-    Description: Database port
+    Description: "ARN of the Secrets Manager secret containing DB credentials (keys: host, username, password, dbname, port)"
 
   # Optional: custom domain / stage name
   ApiStageName:
     Type: String
     Default: prod
     Description: API Gateway stage name (used in URL path)
-
-Conditions:
-  HasCustomBucket: !Not [!Equals [!Ref LambdaCodeS3Bucket, '']]
 
 Resources:
   # --- Cognito User Pool ---
@@ -77,14 +59,16 @@ Resources:
         Key: !Ref LambdaCodeS3Key
       Timeout: 30
       MemorySize: 256
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action:
+                - secretsmanager:GetSecretValue
+              Resource: !Ref DBSecretArn
       Environment:
         Variables:
           ENV: production
-          DB_HOST: !Ref DBHost
-          DB_USER: !Ref DBUser
-          DB_PASSWORD: !Ref DBPassword
-          DB_NAME: !Ref DBName
-          DB_PORT: !Ref DBPort
+          DB_SECRET_ARN: !Ref DBSecretArn
           COGNITO_USER_POOL_ID: !Ref UserPool
           COGNITO_CLIENT_ID: !Ref UserPoolClient
       Events:

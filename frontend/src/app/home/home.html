@@ -1,144 +1,200 @@
-<div class="home">
-  <!-- Hero -->
-  <section class="home-hero" id="home">
-    <div class="home-hero-bg" aria-hidden="true"></div>
-    <div class="home-hero-inner">
-      <img class="logo" src="lff-logo.png" alt="little fire flames logo" />
-      <h1 class="home-hero-title">Little Fire Flames</h1>
-      <p class="home-hero-tagline">
-        Igniting young minds with warmth, care, and endless possibilities
+<section class="hero" id="home" data-scene="hero">
+  <div class="intro">
+    <h1>Little Beginnings<br /><span>Bright</span> Futures</h1>
+    <p>
+      Welcome to <strong>Little Fire Flames</strong>, where children learn through play and grow
+      with care.
+    </p>
+    <div class="actions">
+      <a routerLink="/" fragment="about" class="primary"
+        >Find out more <img src="art/Group2.svg" alt=""
+      /></a>
+      <a routerLink="/parents-corner">Parents’ Corner <img src="art/Group3.svg" alt="" /></a>
+    </div>
+  </div>
+  <div class="scene" aria-hidden="true">
+    <img class="tree" src="art/tree.webp" fetchpriority="high" alt="" />
+    <img class="grass" src="art/grass.webp" alt="" />
+    <img class="story" src="art/story.webp" fetchpriority="high" alt="" />
+    <img class="flowers" src="art/flowers.webp" alt="" />
+    <img class="flowers large" src="art/flowers.webp" alt="" />
+    <img class="butterfly" src="art/butterfly.webp" alt="" />
+    <img class="bird" src="art/bird.webp" alt="" />
+  </div>
+  <div class="sky" aria-hidden="true">
+    <img class="sun" src="art/sun.webp" alt="" />
+    <img class="cloud" src="art/cloud.webp" alt="" />
+    <img class="wide" src="art/cloud-wide.webp" alt="" />
+    <img class="gull" src="art/gull.webp" alt="" />
+    <img class="gull small" src="art/gull.webp" alt="" />
+  </div>
+</section>
+<section id="about">
+  <div class="wrap welcome">
+    <div class="friends" aria-hidden="true" data-scene>
+      <img class="arc" src="art/rainbow.webp" alt="" />
+      <img class="floor" src="art/stage.webp" alt="" />
+      <img class="pair" src="art/welcome.webp" alt="" />
+      <img class="flutter" src="art/butterfly.webp" alt="" />
+    </div>
+    <div>
+      <h2>Welcome to Our School</h2>
+      <p class="big">
+        At Little Fire Flames, we believe every child is a unique spark waiting to ignite into
+        something extraordinary.
       </p>
-      <div class="home-hero-actions">
-        <a routerLink="/learner-centre/learners" class="home-btn home-btn-primary"
-          >Teachers corner</a
+      <p>
+        Our nurturing environment provides the perfect foundation for early learning and
+        development.
+      </p>
+    </div>
+  </div>
+</section>
+<section class="day" id="day">
+  <div class="wrap">
+    <header>
+      <h2>A Day With Us</h2>
+      <img class="heart" src="art/heart.webp" alt="" />
+      <p class="lead">Monday to Friday, from 7:00 AM to 4:00 PM.</p>
+    </header>
+    <ul class="places">
+      @for (value of values; track value.title) {
+        <li
+          data-scene
+          data-watch=".place"
+          [style.--stroke]="'url(/art/stroke-' + value.stroke + '.webp)'"
         >
-        <a routerLink="/parents-corner" class="home-btn home-btn-secondary">Parents corner</a>
-      </div>
-    </div>
-  </section>
-
-  <!-- About -->
-  <section class="home-section" id="about">
-    <div class="home-container">
-      <div class="home-section-intro">
-        <h2 class="home-section-title">Welcome to Our School</h2>
-        <p class="home-section-text">
-          At Little Fire Flames, we believe every child is a unique spark waiting to ignite into
-          something extraordinary. Our nurturing environment provides the perfect foundation for
-          early learning and development.
-        </p>
-        <p class="home-section-text">
-          With experienced educators, modern facilities, and a play-based curriculum, we create
-          magical moments of discovery every single day. Your child's journey to lifelong learning
-          starts here.
-        </p>
-      </div>
-      <div class="home-cards home-cards-three">
-        <div class="home-card">
-          <div class="home-card-icon home-card-icon-heart">♥</div>
-          <h3 class="home-card-title">Caring Environment</h3>
-          <p class="home-card-text">
-            Safe, loving spaces where children feel valued and supported in their growth journey.
-          </p>
-        </div>
-        <div class="home-card">
-          <div class="home-card-icon home-card-icon-users">👥</div>
-          <h3 class="home-card-title">Expert Educators</h3>
-          <p class="home-card-text">
-            Qualified teachers passionate about early childhood development and education.
-          </p>
-        </div>
-        <div class="home-card">
-          <div class="home-card-icon home-card-icon-flame">🔥</div>
-          <h3 class="home-card-title">Play-Based Learning</h3>
-          <p class="home-card-text">
-            Engaging activities that spark curiosity and foster natural love for learning.
-          </p>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- Classes -->
-  <section class="home-section home-section-alt" id="classes">
-    <div class="home-container">
-      <div class="home-section-head">
-        <h2 class="home-section-title">Our Classes</h2>
-        <p class="home-section-subtitle">
-          Age-appropriate programs designed for every stage of early development
-        </p>
-      </div>
-      <div class="home-cards home-cards-two">
-        @for (cls of classPrograms; track cls.name) {
-          <div class="home-card home-card-class">
-            <div class="home-card-class-badge">{{ cls.age }}</div>
-            <h3 class="home-card-title home-card-title-lg">{{ cls.name }}</h3>
-            <p class="home-card-text">{{ cls.description }}</p>
+          <div class="place" aria-hidden="true">
+            <img class="room" [src]="'art/' + value.room + '.webp'" width="3" height="2" alt="" />
+            <div class="kids" [style]="value.position">
+              <img [src]="'art/' + value.art + '.webp'" alt="" />
+            </div>
           </div>
-        }
-      </div>
+          <div>
+            <h3>{{ value.title }}</h3>
+            <span class="stroke"></span>
+            <p>{{ value.text }}</p>
+          </div>
+        </li>
+      }
+    </ul>
+  </div>
+</section>
+<section class="classes" id="classes">
+  <div class="wrap">
+    <header>
+      <h2>Our Classes</h2>
+      <img class="heart" src="art/heart.webp" alt="" />
+      <p class="lead">One block for every year. Find your child’s age to see their class.</p>
+    </header>
+    <div class="towers">
+      <div class="shelf" aria-hidden="true"></div>
+      @for (cls of classPrograms; track cls.name; let index = $index) {
+        <article
+          data-scene
+          data-watch=".tower"
+          [style.--more]="index"
+          [style.--late]="index * 0.05"
+          [style.--size]="cls.flame"
+          [style.--stroke]="'url(/art/stroke-' + cls.color + '.webp)'"
+        >
+          <div class="tower" aria-hidden="true">
+            @for (year of cls.years; track year) {
+              <span class="block" [class.top]="$last" [style.--i]="year - 1">
+                <img [src]="'art/block-' + cls.color + '.webp'" alt="" /><b>{{ year }}</b>
+              </span>
+            }
+            <img class="fire" src="art/flame.webp" alt="" />
+          </div>
+          <div>
+            <span class="age">{{ cls.age }}</span>
+            <span class="stroke"></span>
+            <h3>{{ cls.name }}</h3>
+            <p>{{ cls.description }}</p>
+          </div>
+        </article>
+      }
     </div>
-  </section>
-
-  <!-- Team -->
-  <section class="home-section" id="team">
-    <div class="home-container">
-      <div class="home-section-head">
-        <h2 class="home-section-title">Meet Our Team</h2>
-        <p class="home-section-subtitle">
-          Dedicated educators committed to your child's growth and happiness
-        </p>
-      </div>
-      <div class="home-team-grid">
+  </div>
+</section>
+<section class="team" id="team">
+  <div class="wrap">
+    <header>
+      <h2>Meet Our Team</h2>
+      <img class="heart" src="art/heart.webp" alt="" />
+    </header>
+    <div class="line" data-scene>
+      <svg viewBox="0 0 1000 70" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M0 4 Q500 74 1000 4" />
+      </svg>
+      <ul class="photos">
         @for (member of team; track member.name) {
-          <div class="home-team-card">
-            <img class="home-team-avatar" [src]="member.url" alt="Teacher image" />
-            <h3 class="home-team-name">{{ member.name }}</h3>
-            <p class="home-team-role">{{ member.role }}</p>
-          </div>
+          <li [style]="member.hang">
+            <img [src]="member.url" alt="" />
+            <h3>{{ member.name }}</h3>
+            <p>{{ member.role }}</p>
+          </li>
         }
+      </ul>
+    </div>
+  </div>
+</section>
+<section class="contact" id="contact" data-scene data-watch=".board">
+  <div class="ground" aria-hidden="true">
+    <img src="art/grass.webp" alt="" />
+    <img src="art/grass.webp" alt="" />
+    <img src="art/grass.webp" alt="" />
+    @for (tuft of groundTufts; track tuft.style) {
+      <img class="tuft" [src]="tuft.src" [style]="tuft.style" alt="" />
+    }
+  </div>
+  <div class="wrap">
+    <img class="setting" src="art/sun.webp" alt="" />
+    <div class="waver" aria-hidden="true">
+      <img class="body" src="art/flame.webp" alt="" />
+      @for (tuft of waverTufts; track tuft.style) {
+        <img class="tuft" [src]="tuft.src" [style]="tuft.style" alt="" />
+      }
+    </div>
+    <div class="noticeboard">
+      <img class="stake a" src="art/board-post.webp" alt="" />
+      <img class="stake b" src="art/board-post.webp" alt="" />
+      @for (tuft of noticeTufts; track tuft.style) {
+        <img class="tuft" [src]="tuft.src" [style]="tuft.style" alt="" />
+      }
+      <div class="board">
+        <div>
+          <h2>Come and Say Hello</h2>
+          <p class="lead">Have a question or want to visit? We’d love to hear from you.</p>
+          <div class="buttons">
+            <a href="mailto:littlefireflames@gmail.com?subject=Visiting%20Little%20Fire%20Flames"
+              >Ask for a visit</a
+            >
+            <a [href]="directions">Get directions</a>
+          </div>
+        </div>
+        <dl>
+          <dt>School hours</dt>
+          <dd>Monday – Friday<br />7:00 AM – 4:00 PM</dd>
+          <dt>Visit us</dt>
+          <dd>7 Wielewaal Crescent, Robinvale, Atlantis, 7349</dd>
+          <dt>Contact us</dt>
+          <dd>
+            <a href="mailto:littlefireflames@gmail.com">littlefireflames&#64;gmail.com</a
+            ><br />(+27) 456-7891
+          </dd>
+        </dl>
       </div>
     </div>
-  </section>
-
-  <!-- Contact -->
-  <section class="home-section home-section-contact" id="contact">
-    <div class="home-container home-container-narrow">
-      <div class="home-section-head">
-        <h2 class="home-section-title">Get in Touch</h2>
-        <p class="home-section-subtitle">
-          Ready to start your child's journey with us? We'd love to hear from you!
-        </p>
-      </div>
-      <div class="home-contact-card">
-        <div class="home-contact-block">
-          <h3 class="home-contact-label">Visit Us</h3>
-          <p class="home-contact-value">7 Wielewaal Crescent, Robinvale, Atlantis, 7349</p>
-        </div>
-        <div class="home-contact-block">
-          <h3 class="home-contact-label">Call Us</h3>
-          <p class="home-contact-value">Mobile: (+27) 456-7891</p>
-        </div>
-        <div class="home-contact-block">
-          <h3 class="home-contact-label">Email Us</h3>
-          <p class="home-contact-value">littlefireflames&#64;gmail.com</p>
-        </div>
-        <div class="home-contact-block">
-          <h3 class="home-contact-label">Operating Hours</h3>
-          <p class="home-contact-value">Monday – Friday: 7:00 AM – 4:00 PM</p>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- Footer -->
-  <footer class="home-footer">
-    <div class="home-container">
-      <div class="home-footer-brand">
-        <span class="home-footer-icon" aria-hidden="true">🔥</span>
-        <span class="home-footer-name">Little Fire Flames Pre-Primary School</span>
-      </div>
-      <p class="home-footer-copy">© {{ currentYear }} Little Fire Flames. All rights reserved.</p>
-    </div>
-  </footer>
-</div>
+  </div>
+</section>
+<footer>
+  <div>
+    <p>© {{ currentYear }} Little Fire Flames Pre-Primary School</p>
+    <a routerLink="/" fragment="team">Our team</a>
+    <a routerLink="/parents-corner">Parents’ Corner</a>
+    @if (auth.currentUser()) {
+      <a routerLink="/learner-centre">Teachers’ Corner</a>
+    }
+  </div>
+</footer>
